@@ -1,87 +1,87 @@
-# Updating the KitiLab Website
+# Updating the KitiLab website
 
-All page content is data-driven. You never need to touch HTML to publish a new
-project or a new announcement. Edit the JSON-style data files, commit, and push.
+The site is plain static HTML, CSS, and vanilla JavaScript. There is no build step, package manager, or framework. GitHub Pages serves the repository root directly.
 
-## Publish a new project (homepage showcase)
+## Add a project
 
-1. Open `js/projects-data.js`.
-2. Add **one object at the TOP** of the `window.KITILAB_PROJECTS` array:
+Edit `data/projects.js` and add one object to `window.KITILAB_PROJECTS`. Keep the existing object shape:
 
 ```js
 {
-  id: "myproject",                 // unique slug
-  name: "MyProject",
+  id: "project-slug",
+  name: "ProjectName",
   version: "v1.0.0",
   license: "MIT",
-  featured: true,                  // true = full-width showcase band on the homepage
-  pagePath: "myproject/",          // relative path from site root ("" if no page yet)
-  repoUrl: "https://github.com/KitiLab/MyProject",
-  releaseUrl: "https://github.com/KitiLab/MyProject/releases/tag/v1.0.0",
+  featured: false,
+  pagePath: "project-slug/",
+  repoUrl: "https://github.com/KitiLab/ProjectName",
+  releaseUrl: "https://github.com/KitiLab/ProjectName/releases/tag/v1.0.0",
   en: {
-    category: "Category · One-line positioning",
-    tagline: "One sentence on what it is.",
-    summary: "Two or three sentences on what it does and why it is fast/small.",
-    ctaLabel: "Open MyProject Page",
-    specs: [                       // exactly 4 proof metrics for the showcase band
-      { label: "Metric name", value: "42.00% nDCG@10" },
-      { label: "Metric name", value: "3.2 ms P50" },
-      { label: "Metric name", value: "12 MB / 0 deps" },
-      { label: "Metric name", value: "2 Modalities" }
-    ]
+    category: "Systems tooling",
+    tagline: "A concise, factual description.",
+    summary: "Explain what it does and the verified constraints it meets.",
+    ctaLabel: "Open project page",
+    specs: [{ label: "Measured property", value: "Verified value" }]
   },
-  zh: { /* same fields, idiomatic Simplified Chinese */ }
+  zh: {
+    category: "系统工具",
+    tagline: "准确简洁的项目介绍。",
+    summary: "说明项目功能及已经验证的约束。",
+    ctaLabel: "打开项目页面",
+    specs: [{ label: "实测指标", value: "已验证数值" }]
+  }
 }
 ```
 
-Rules: use only **verified** numbers. If a spec number is not measured yet,
-leave the object out until it is.
+The homepage renders the registry. `pagePath` must point to a real page in this repository. Only publish claims and numbers that can be verified from the project's source, tests, or reproducible benchmarks.
 
-## Publish a new announcement (homepage timeline + /updates/)
+## Add a release or lab update
 
-1. Open `js/updates-data.js`.
-2. Add **one entry at the TOP** of `window.KITILAB_UPDATES`:
+Edit `data/updates.js` and insert a new object at the top of `window.KITILAB_UPDATES`:
 
 ```js
 {
-  id: "myproject-v1-0-0",          // unique slug
-  date: "2026-12-15",              // ISO date
-  category: "releases",            // "releases" | "benchmarks" | "engineering"
-  tags: ["releases"],              // any of: releases, benchmarks, engineering
-  project: "MyProject",
-  version: "v1.0.0",
-  releaseUrl: "https://github.com/KitiLab/MyProject/releases/tag/v1.0.0",
-  projectPage: "myproject/",       // or omit if there is no project page
+  id: "project-v1-1-0",
+  date: "2026-12-15",
+  category: "releases", // releases | benchmarks | engineering
+  tags: ["releases"],
+  project: "ProjectName",
+  version: "v1.1.0",
+  releaseUrl: "https://github.com/KitiLab/ProjectName/releases/tag/v1.1.0",
+  projectPage: "project-slug/",
   en: {
-    title: "MyProject v1.0.0: short headline",
-    summary: "One-paragraph summary.",
-    highlights: ["Change 1.", "Change 2.", "Change 3."]
+    title: "Project v1.1.0: concise factual headline",
+    summary: "One sentence describing the verified change.",
+    highlights: ["Concrete change or measured result."]
   },
-  zh: { /* same fields, idiomatic Simplified Chinese */ }
+  zh: {
+    title: "Project v1.1.0：简明准确的标题",
+    summary: "用一句话说明已经验证的变化。",
+    highlights: ["具体改动或实测结果。"]
+  }
 }
 ```
 
-`category` drives the filter tabs on `/updates/`:
-- `releases` → "Releases / 版本发布"
-- `benchmarks` → "Benchmarks / 基准评测"
-- `engineering` → "Engineering / 工程改进"
+Use an ISO date (`YYYY-MM-DD`), a real GitHub release URL, and idiomatic Simplified Chinese. The homepage automatically shows the newest three entries; the Updates page provides search and category filters. All dates are rendered from the data, so entries should be added newest first.
 
-## Push live
+## Check and publish
+
+Open all three pages locally or through a static server. Check both themes and both languages, then test the filters, tabs, menu, copy controls, and responsive layout. From the repository root, replace the current files with the contents of `kitilab-site-premium.zip`, then publish:
 
 ```bash
-cd ~/Projects/kitilab.github.io
-git add js/projects-data.js js/updates-data.js
-git commit -m "docs: add <project> v1.0.0 announcement"
+git add -A
+git diff --cached --check
+git commit -m "Rebuild KitiLab website as editorial systems lab"
 git push origin main
 ```
 
-GitHub Pages redeploys automatically within about a minute. Verify at
-<https://kitilab.github.io>.
+After GitHub Pages finishes publishing, verify both routes and set the KeyRAG repository homepage:
 
-## Other content locations
+```bash
+curl -fI https://kitilab.github.io/
+curl -fI https://kitilab.github.io/keyrag/
+gh repo edit KitiLab/KeyRAG --homepage "https://kitilab.github.io/keyrag/"
+gh repo view KitiLab/KeyRAG --json homepage --jq '.homepage'
+```
 
-| Content | File |
-| --- | --- |
-| Bilingual UI strings | `js/i18n.js` (add keys to both `en` and `zh`, plus the v2 override block at the bottom) |
-| KeyRAG benchmark numbers, architecture layers, code snippets | `js/keyrag-data.js` |
-| Theme colors, spacing, typography | `css/styles.css` (design tokens live in `:root` and `[data-theme="dark"]`) |
+The website is deployed by GitHub Pages from the `main` branch. Do not add build artifacts or generated benchmark results unless they are part of the project's verified source.

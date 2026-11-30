@@ -1,46 +1,60 @@
-# KitiLab Organization Website Design Direction (DESIGN.md)
+# KitiLab website design direction
 
 ## Identity
 - **Organization:** KitiLab
-- **Tagline:** Systems engineering and AI research lab.
-- **Thesis:** Building fast, single-file, zero-bloat AI and systems software that runs natively on local hardware.
-- **Public Flagship:** KeyRAG v2.0.0 (MIT License)
+- **Positioning:** Systems engineering and AI research lab.
+- **Thesis:** Build lightweight, single-file, zero-bloat AI and systems software that runs natively on local hardware.
+- **Public flagship:** KeyRAG v2.0.0
 - **GitHub:** https://github.com/KitiLab
 - **Email:** hello.kitilab@gmail.com
-- **Logo:** Leaping white cat silhouette on black (`assets/kitilab-logo.png`, with `https://github.com/KitiLab.png` fallback and inline geometric SVG fallback).
+- **Mark:** Existing leaping white cat silhouette in `assets/kitilab-logo.png`, with the KitiLab GitHub avatar and an inline mark as fallbacks.
 
-## Visual Language & Dials
-- **Aesthetic:** Warm, welcoming, authoritative open-source systems research lab combining editorial monograph typography with hardware specification precision.
-- **Dial:** `ENERGY 2 / RHYTHM 3 / MOTION 2`
-  - **ENERGY 2:** Confident hierarchy, warm lab paper daylight clarity, dark obsidian option, and one restrained emerald accent.
-  - **RHYTHM 3:** Visibly varied composition across pages and sections (asymmetric org hero, two-column research focus ledger, structured project registry card, chronological updates feed, 2-column numbered principles, split collaboration band, dedicated benchmark explorer, 5:7 architecture inspector, rail code workbench, minimal two-part colophon footer). Zero repeated 3-column feature card grids.
-  - **MOTION 2:** Purposeful scroll-triggered SVG bar growth, latency curve drawing, tabular metric counters, and smooth dataset transitions, strictly disabled under `prefers-reduced-motion: reduce`.
+## Character and dials
+A flagship independent systems and AI research lab. The visual character pairs editorial paper, precise engineering notation, and the restrained tactility of a machined instrument. It should feel authored and specific to KitiLab, not like a generic developer SaaS template.
 
-## Palette (WCAG AA Verified in Both Themes)
-### Light Mode (Default)
-- Lab Paper (`--bg`): `#F6F4EE`
-- Surface (`--surface`): `#FFFFFF`
-- Carbon Ink (`--ink`): `#111111` (17.17:1 on paper, 18.88:1 on surface)
-- Secondary Ink (`--ink-muted`): `#4B5563` (6.87:1 on paper, 7.56:1 on surface)
-- Hairline Border (`--border`): `#DDD8CE`
-- Emerald Graphic Accent (`--accent`): `#059669` (chart highlights, focus rings, active tab underlines)
-- Emerald Text Accent (`--accent-ink`): `#047857` (4.99:1 on paper, 5.48:1 on surface, WCAG AA compliant for all text)
+- **ENERGY 2:** Quiet confidence, clear type hierarchy, measured accent use, and substantial negative space.
+- **RHYTHM 3:** Deliberate variation: asymmetric organization hero, full-width project feature, numbered principles ledger, release timeline, data-led benchmark explorer, layered architecture inspector, and a minimal colophon.
+- **MOTION 2:** Motion communicates state or data: cursor-responsive diagram, chart reveal, chart-tab transitions, and menu movement. Disable non-essential movement under `prefers-reduced-motion: reduce`.
 
-### Dark Mode (Persisted via `localStorage`)
-- Obsidian (`--bg`): `#09090B`
-- Surface (`--surface`): `#111114`
-- Bone White (`--ink`): `#F4F4F5` (18.10:1 on obsidian, 17.15:1 on surface)
-- Secondary Ink (`--ink-muted`): `#A1A1AA` (7.76:1 on obsidian, 7.35:1 on surface)
-- Hairline Border (`--border`): `#222226`
-- Emerald Accent (`--accent` & `--accent-ink`): `#10B981` (7.84:1 on obsidian, 7.43:1 on surface)
+## Color system
+
+### Light: Editorial Lab Paper
+- Canvas: `#F6F4EF`
+- Elevated surface: `#FFFFFF`
+- Primary ink: `#0E1012`
+- Secondary ink: `#525866`
+- Muted metadata: `#656D79`
+- Accent: `#059669`; darker text accent: `#047857`
+- Hairline: `rgba(15, 17, 21, 0.08)`
+
+### Dark: Machined Obsidian
+- Canvas: `#08090B`
+- Elevated surfaces: `#101216` and `#161920`
+- Primary ink: `#F3F4F6`
+- Secondary ink: `#A5ACB7`
+- Muted metadata: `#9099A6`
+- Accent: `#10B981`; text accent: `#34D399`
+- Hairline: `rgba(255, 255, 255, 0.08)`
+
+The green accent identifies active controls and KeyRAG's primary measured series. It is not used as a page-wide decoration. Dark elevated surfaces use a crisp inset top-edge highlight to separate their machined planes.
 
 ## Typography
-- **Display & Body:** `Plus Jakarta Sans` with system sans and CJK fallbacks (`Noto Sans SC`, `PingFang SC`, `Microsoft YaHei`). Chosen for warm geometric clarity and crisp technical readability in English and Simplified Chinese.
-- **Tabular Data & Code:** `IBM Plex Mono` strictly for tabular numbers (`font-variant-numeric: tabular-nums`), version tags, provenance strings, and copyable code snippets.
+- **Display and interface:** Plus Jakarta Sans, with Noto Sans SC, PingFang SC, Microsoft YaHei, and system fallbacks for Simplified Chinese.
+- **Editorial accent:** Instrument Serif italic, reserved for a small number of headline phrases.
+- **Technical data:** IBM Plex Mono for tabular values, version labels, latencies, and code.
 
-## Written Purpose Decisions (R-31)
-- **Warm lab paper default (`#F6F4EE`):** Signals an approachable, long-form research monograph rather than generic dark SaaS templates.
-- **Single emerald accent (`#059669` / `#10B981`):** Separates KeyRAG measurements and active controls from neutral baselines without decorative clutter.
-- **Architectural radius hierarchy (`2px` / `4px` / `6px`):** Keeps tags, controls, and data surfaces crisp and hardware-like without pill monotony.
-- **Zero gradients, glows, background grids, fake terminals, buzzwords, or em dashes:** Keeps every screen anchored in verified open-source artifacts.
-- **Identity motif (`01 / ...` monograph index + hairline dividers + leaping cat emblem):** Unifies Home, KeyRAG, and Updates into one coherent organization site.
+## Composition and material decisions
+- A 12-column editorial grid and generous section spacing establish hierarchy without nesting bordered cards.
+- Hairline dividers separate records and sections. Elevated surfaces are reserved for genuine grouping and interactive work areas.
+- The leaping cat mark is the identity anchor. The KeyRAG preview is a hand-authored SVG diagram of the actual single-file multimodal architecture, not a stock illustration.
+- The sticky header uses one restrained frosted-glass layer so it remains legible over page content.
+- A very low-opacity radial wash at the top of the page is included because the current owner brief explicitly requests the effect. Its purpose is to suggest diffuse paper lighting; opacity stays below 6%, and it is not repeated on cards or controls.
+- A faint 1.8% grain texture supports the paper / machined-material character. No decorative grid, glow, neon, or floating-orb effects are used.
+- No em dashes, generic AI marketing claims, fake testimonials, invented statistics, or navigation links without destinations.
+
+## Content and data integrity
+- `data/projects.js` is the project registry for the homepage.
+- `data/updates.js` is the bilingual release and engineering log.
+- `js/keyrag-data.js` contains the benchmark, footprint, architecture, and reproducibility data used by the KeyRAG page. Its measurements are retained as supplied.
+- `js/i18n.js` retains the existing bilingual dictionary. New copy is in `js/site-copy.js`; dynamic registry content has explicit `en` and `zh` values.
+- Every quantitative claim must remain traceable to the supplied project data or reproducible source material.

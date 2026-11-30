@@ -1,252 +1,158 @@
-/* KitiLab home page: featured project band, updates preview, hero lattice canvas. */
+/* Home page: render the project registry and chronological lab log from data. */
 (function () {
   "use strict";
 
-  function t(key) { return window.kitilabT ? window.kitilabT(key) : key; }
-  function lang() { return document.documentElement.lang === "zh-CN" ? "zh" : "en"; }
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
+  const GITHUB_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.75-.24.75-.53v-1.86c-3.06.67-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.6-1.22-1.6-.99-.67.08-.66.08-.66 1.1.08 1.68 1.13 1.68 1.13.97 1.67 2.55 1.19 3.17.91.1-.71.38-1.2.69-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.12-.28-.49-1.4.11-2.92 0 0 .92-.3 3.05 1.13a10.6 10.6 0 0 1 5.56 0c2.12-1.43 3.04-1.13 3.04-1.13.61 1.52.23 2.64.12 2.92.7.77 1.12 1.75 1.12 2.95 0 4.23-2.57 5.15-5.02 5.43.4.35.74 1.02.74 2.06V22c0 .29.2.64.76.53A11.1 11.1 0 0 0 12 .9Z"/></svg>';
+
+  function S() { return window.KITILAB_SITE; }
+
+  function categoryLabel(category) {
+    if (category === "benchmarks") return S().t("upCatBenchmarks");
+    if (category === "engineering") return S().t("upCatEngineering");
+    return S().t("upCatReleases");
   }
 
-  /* ---------- Featured project band (data-driven) ---------- */
+  function renderKragPreview() {
+    const zh = S().getLang() === "zh";
+    const labels = zh ? {
+      container: "容器 / SQLITE", pdf: "PDF 图表", vision: "视觉", code: "代码 AST",
+      hybrid: "混合检索", provenance: "溯源", oneFile: "单个可移植文件",
+      caption: "FTS5 + IVF-INT8 + 原生提取器", local: "本地 CPU",
+      aria: "一个 .krag 文件整合四种检索模态"
+    } : {
+      container: "CONTAINER / SQLITE", pdf: "PDF FIGURES", vision: "VISION", code: "CODE AST",
+      hybrid: "HYBRID", provenance: "PROVENANCE", oneFile: "ONE PORTABLE FILE",
+      caption: "FTS5 + IVF-INT8 + NATIVE EXTRACTORS", local: "LOCAL CPU",
+      aria: "One .krag file combining four retrieval modalities"
+    };
+    return '<div class="project-visual-head"><span>' + labels.container + '</span><span>v2.0.0</span></div>' +
+      '<svg class="krag-diagram" viewBox="0 0 560 340" role="img" aria-label="' + labels.aria + '">' +
+        '<g class="krag-rule" stroke-width="1.2"><path d="M92 82H210M92 158H210M92 234H210M350 158H470M350 234H470"/><path d="M280 202V260" stroke-dasharray="4 5"/></g>' +
+        '<g fill="var(--surface)" stroke="var(--hairline-strong)"><rect x="22" y="60" width="110" height="42" rx="2"/><rect x="22" y="136" width="110" height="42" rx="2"/><rect x="22" y="212" width="110" height="42" rx="2"/><rect x="22" y="288" width="110" height="32" rx="2"/><rect x="430" y="136" width="108" height="42" rx="2"/><rect x="430" y="212" width="108" height="42" rx="2"/></g>' +
+        '<g><rect class="krag-main" x="210" y="88" width="140" height="170" rx="3"/><path class="krag-accent" stroke-width="1.5" d="M238 116h84v99h-84zM322 116v18h18M251 157h58M251 176h58M251 195h39"/><path class="krag-accent" stroke-width="3" d="M250 137h24"/><circle class="krag-fill" cx="350" cy="158" r="3"/><circle class="krag-fill" cx="350" cy="234" r="3"/></g>' +
+        '<g text-anchor="middle"><text x="77" y="85">NLP</text><text x="77" y="161">' + labels.pdf + '</text><text x="77" y="237">' + labels.vision + '</text><text x="77" y="309">' + labels.code + '</text><text x="484" y="161">' + labels.hybrid + '</text><text x="484" y="237">' + labels.provenance + '</text><text x="280" y="283" class="krag-muted">' + labels.oneFile + '</text><text x="280" y="302" class="krag-muted">.krag / SQLITE</text></g>' +
+      '</svg>' +
+      '<div class="project-visual-caption"><span>' + labels.caption + '</span><span>' + labels.local + '</span></div>';
+  }
+
+  function renderGenericPreview(project) {
+    const esc = S().escapeHtml;
+    const language = S().getLang();
+    const copy = project[language] || project.en || {};
+    return '<div class="project-visual-head"><span>' + esc(project.name) + '</span><span>' + esc(project.version) + '</span></div>' +
+      '<div class="generic-project-preview"><span class="generic-project-mark">' + esc(project.name.slice(0, 2).toUpperCase()) + '</span><p>' + esc(copy.category || "KitiLab project") + '</p></div>' +
+      '<div class="project-visual-caption"><span>' + esc(project.license) + '</span><span>KITILAB / PROJECT</span></div>';
+  }
+
+  function renderProject(project) {
+    const esc = S().escapeHtml;
+    const language = S().getLang();
+    const copy = project[language] || project.en;
+    const base = S().getBase();
+    const specs = (copy.specs || []).map(function (spec) {
+      return '<div class="project-spec-cell"><dt>' + esc(spec.label) + '</dt><dd>' + esc(spec.value) + '</dd>' + (spec.note ? '<small>' + esc(spec.note) + '</small>' : '') + '</div>';
+    }).join("");
+    const visual = project.id === "keyrag" ? renderKragPreview() : renderGenericPreview(project);
+
+    return '<article class="project-feature" data-project="' + esc(project.id) + '">' +
+      '<div class="project-feature-copy">' +
+        '<div class="project-feature-meta"><span class="project-feature-kicker">' + esc(copy.category) + '</span><span class="project-version">' + esc(project.version) + '</span><span class="project-license">' + esc(project.license) + '</span></div>' +
+        '<h3 class="project-name">' + esc(project.name) + '</h3>' +
+        '<p class="project-tagline">' + esc(copy.tagline) + '</p>' +
+        '<p class="project-summary">' + esc(copy.summary) + '</p>' +
+        '<dl class="project-specs">' + specs + '</dl>' +
+        '<div class="project-actions"><a class="button button-primary" href="' + esc(base + project.pagePath) + '">' + esc(copy.ctaLabel) + '</a>' +
+          '<a class="project-github-link" href="' + esc(project.repoUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(S().t("projectSourceAria") + ": " + project.name) + '">' + GITHUB_ICON + '<span>GitHub</span></a></div>' +
+      '</div>' +
+      '<div class="project-feature-visual">' + visual + '</div>' +
+    '</article>';
+  }
+
   function renderProjects() {
-    var host = document.getElementById("projects-registry");
-    var projects = window.KITILAB_PROJECTS || [];
+    const host = document.getElementById("projects-registry");
     if (!host) return;
-    if (!projects.length) {
-      host.innerHTML =
-        '<div class="state-panel"><p class="state-title">' + esc(t("projectsEmptyTitle")) +
-        "</p><p class=\"state-body\">" + esc(t("projectsEmptyBody")) + "</p></div>";
+    const loading = document.getElementById("projects-loading");
+    const error = document.getElementById("projects-error");
+    const empty = document.getElementById("projects-empty");
+    if (loading) loading.hidden = true;
+    if (error) error.hidden = true;
+    if (empty) empty.hidden = true;
+
+    if (!Array.isArray(window.KITILAB_PROJECTS)) {
+      if (error) error.hidden = false;
+      host.innerHTML = "";
+      return;
+    }
+    if (window.KITILAB_PROJECTS.length === 0) {
+      if (empty) empty.hidden = false;
+      host.innerHTML = "";
+      return;
+    }
+    host.innerHTML = window.KITILAB_PROJECTS.map(renderProject).join("");
+  }
+
+  function renderUpdatesPreview() {
+    const host = document.getElementById("home-updates-list");
+    if (!host) return;
+    const loading = document.getElementById("home-updates-loading");
+    const empty = document.getElementById("home-updates-empty");
+    const error = document.getElementById("home-updates-error");
+    if (loading) loading.hidden = true;
+    if (empty) empty.hidden = true;
+    if (error) error.hidden = true;
+
+    if (!Array.isArray(window.KITILAB_UPDATES)) {
+      if (error) error.hidden = false;
+      host.innerHTML = "";
+      return;
+    }
+    const updates = window.KITILAB_UPDATES.slice(0, 3);
+    if (!updates.length) {
+      if (empty) empty.hidden = false;
+      host.innerHTML = "";
       return;
     }
 
-    host.innerHTML = projects.filter(function (p) { return p.featured; }).map(function (p) {
-      var L = p[lang()] || p.en;
-      var kragLayers = [
-        { code: "L1", name: "Native Ingestion", spec: "PDFium + AST + Vision" },
-        { code: "L2", name: "Porter FTS5", spec: "1.96 ms @ 100k" },
-        { code: "L3", name: "IVF-Int8 Vectors", spec: "5.00 ms @ 100k" },
-        { code: "L4", name: "Adaptive Hybrid", spec: "6.19 ms P50" },
-        { code: "L5", name: "Unified Encoders", spec: "256-d multimodal" }
-      ];
-      return (
-        '<article class="feature-band reveal is-visible" style="margin-top:2.8rem;">' +
-          '<div class="feature-grid">' +
-            '<div class="feature-story">' +
-              '<div class="feature-eyebrow">' +
-                '<span class="feature-tag">' + esc(L.category) + "</span>" +
-                '<span class="feature-version mono">' + esc(p.version) + " · " + esc(p.license) + "</span>" +
-              "</div>" +
-              '<h3 class="feature-title">' + esc(p.name) + " · " + esc(L.tagline) + "</h3>" +
-              '<p class="feature-summary">' + esc(L.summary) + "</p>" +
-              '<dl class="feature-metrics">' +
-                L.specs.map(function (s) {
-                  return '<div class="feature-metric">' +
-                    '<dt class="feature-metric-label">' + esc(s.label) + "</dt>" +
-                    '<dd class="feature-metric-value">' + esc(s.value) + "</dd>" +
-                    "</div>";
-                }).join("") +
-              "</dl>" +
-              '<div class="feature-actions">' +
-                '<a href="' + esc(p.pagePath) + '" class="btn btn-accent">' + esc(L.ctaLabel) + "</a>" +
-                '<a href="' + esc(p.releaseUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">' +
-                  esc(t("projectsReleaseLabel")) + "</a>" +
-                '<a href="' + esc(p.repoUrl) + '" target="_blank" rel="noopener noreferrer" class="icon-btn" aria-label="' +
-                  esc(t("projectsRepoAria")) + '" data-tooltip="github.com/KitiLab/KeyRAG">' +
-                  '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M10 1.8a8.2 8.2 0 0 0-2.59 15.98c.41.08.56-.18.56-.4v-1.4c-2.28.5-2.76-1.1-2.76-1.1-.37-.95-.91-1.2-.91-1.2-.74-.5.06-.5.06-.5.82.06 1.25.84 1.25.84.73 1.25 1.91.89 2.38.68.07-.53.28-.89.52-1.1-1.82-.2-3.73-.91-3.73-4.05 0-.9.32-1.63.84-2.2-.08-.21-.37-1.04.08-2.17 0 0 .69-.22 2.26.84a7.86 7.86 0 0 1 4.1 0c1.57-1.06 2.25-.84 2.25-.84.45 1.13.17 1.96.09 2.17.52.57.84 1.3.84 2.2 0 3.15-1.92 3.84-3.75 4.04.29.25.56.75.56 1.52v2.25c0 .22.15.48.57.4A8.2 8.2 0 0 0 10 1.8Z"/></svg></a>' +
-              "</div>" +
-            "</div>" +
-            '<div class="krag-preview" aria-label=".krag single-file architecture preview">' +
-              '<div class="krag-file-head"><span class="file-chip">.krag</span><span>memory.krag · SQLite v2</span></div>' +
-              kragLayers.map(function (l) {
-                return '<div class="krag-layer' + (l.code === "L4" ? " is-keyrag" : "") + '">' +
-                  '<span class="krag-layer-code">' + l.code + "</span>" +
-                  '<span class="krag-layer-name">' + esc(l.name) + "</span>" +
-                  '<span class="krag-layer-spec">' + esc(l.spec) + "</span>" +
-                  "</div>";
-              }).join("") +
-              '<div class="krag-preview-foot">0 PyTorch · 0 Docker · 12 MB total</div>' +
-            "</div>" +
-          "</div>" +
-        "</article>"
-      );
+    const language = S().getLang();
+    host.innerHTML = updates.map(function (item) {
+      const copy = item[language] || item.en;
+      const base = S().getBase();
+      return '<li class="home-update-row">' +
+        '<div class="home-update-meta"><time class="update-date" datetime="' + S().escapeHtml(item.date) + '">' + S().escapeHtml(item.date) + '</time><span class="update-category">' + S().escapeHtml(categoryLabel(item.category)) + '</span></div>' +
+        '<div class="home-update-content"><h3 class="home-update-title">' + S().escapeHtml(copy.title) + '</h3><p class="home-update-summary">' + S().escapeHtml(copy.summary) + '</p></div>' +
+        '<div class="home-update-actions"><a href="' + S().escapeHtml(item.releaseUrl) + '" target="_blank" rel="noopener noreferrer">' + S().escapeHtml(S().t("readReleaseNotes")) + '</a></div>' +
+      '</li>';
     }).join("");
   }
 
-  /* ---------- Updates preview (top 3) ---------- */
-  function renderUpdatesPreview() {
-    var host = document.getElementById("home-updates-list");
-    var updates = (window.KITILAB_UPDATES || []).slice(0, 3);
-    if (!host) return;
-    host.innerHTML = updates.map(function (u) {
-      var L = u[lang()] || u.en;
-      var cat = t("upCat" + (u.category || "releases").charAt(0).toUpperCase() + (u.category || "releases").slice(1));
-      return (
-        '<li><a class="update-row" href="./updates/">' +
-          '<span class="update-date mono">' + esc(u.date) + "</span>" +
-          '<span class="update-tag">' + esc(u.version ? u.version + " · " + cat : cat) + "</span>" +
-          "<span>" +
-            '<span class="update-title">' + esc(L.title) + "</span>" +
-            '<span class="update-summary" style="display:block;">' + esc(L.summary) + "</span>" +
-          "</span>" +
-          '<span class="update-arrow" aria-hidden="true">&rarr;</span>' +
-        "</a></li>"
-      );
-    }).join("");
-  }
-
-  /* ---------- Hero lattice canvas: native execution waves ---------- */
-  function initLattice() {
-    var canvas = document.getElementById("hero-lattice");
-    if (!canvas || !canvas.hasAttribute("data-lattice")) return;
-    var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    var raf = null;
-    var pointer = { x: -9999, y: -9999, active: false };
-    var start = performance.now();
-
-    function colors() {
-      var styles = getComputedStyle(document.documentElement);
-      return {
-        ink: styles.getPropertyValue("--ink-3").trim() || "#7B8291",
-        accent: styles.getPropertyValue("--accent").trim() || "#059669"
-      };
-    }
-
-    function resize() {
-      var rect = canvas.parentElement.getBoundingClientRect();
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.round(rect.width * dpr));
-      canvas.height = Math.max(1, Math.round(rect.height * dpr));
-      canvas.style.width = rect.width + "px";
-      canvas.style.height = rect.height + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function frame(now) {
-      var w = canvas.clientWidth, h = canvas.clientHeight;
-      var c = colors();
-      var time = (now - start) / 1000;
-      ctx.clearRect(0, 0, w, h);
-
-      var gap = 34;
-      var cols = Math.ceil(w / gap) + 1;
-      var rows = Math.ceil(h / gap) + 1;
-
-      // Wave origin drifts slowly; cursor adds a gentle local swell
-      var wx = w * (0.5 + 0.22 * Math.sin(time * 0.18));
-      var wy = h * (0.45 + 0.18 * Math.cos(time * 0.14));
-
-      for (var i = 0; i < cols; i++) {
-        for (var j = 0; j < rows; j++) {
-          var x = i * gap + gap / 2;
-          var y = j * gap + gap / 2;
-
-          var dw = Math.hypot(x - wx, y - wy);
-          var wave = Math.sin(dw * 0.045 - time * 1.1);
-          var dx = (x - wx) / (dw || 1);
-          var dy = (y - wy) / (dw || 1);
-          var amp = 3.2;
-
-          var px = pointer.active ? x - pointer.x : 9999;
-          var py = pointer.active ? y - pointer.y : 9999;
-          var pd = Math.hypot(px, py);
-          var pull = pd < 150 ? (1 - pd / 150) : 0;
-
-          var ox = dx * amp * wave + (px / (pd || 1)) * pull * 7;
-          var oy = dy * amp * wave + (py / (pd || 1)) * pull * 7;
-
-          var ix = x + ox, iy = y + oy;
-          var dist = Math.hypot(x - wx, y - wy);
-          var base = 0.14 + 0.1 * wave;
-          var a = Math.max(0.05, base - dist * 0.00045) + pull * 0.35;
-
-          ctx.beginPath();
-          ctx.arc(ix, iy, 1.1 + pull * 1.6 + Math.max(0, wave) * 0.5, 0, Math.PI * 2);
-          ctx.fillStyle = pull > 0.05 ? c.accent : c.ink;
-          ctx.globalAlpha = Math.min(0.85, a);
-          ctx.fill();
-        }
-      }
-      ctx.globalAlpha = 1;
-      raf = requestAnimationFrame(frame);
-    }
-
-    function staticFrame() {
-      // One calm frame for prefers-reduced-motion
-      raf = requestAnimationFrame(function (now) {
-        var inner = raf;
-        cancelAnimationFrame(inner);
-        // draw once without time-based motion
-        var w = canvas.clientWidth, h = canvas.clientHeight;
-        var c = colors();
-        ctx.clearRect(0, 0, w, h);
-        var gap = 34;
-        for (var x = gap / 2; x < w; x += gap) {
-          for (var y = gap / 2; y < h; y += gap) {
-            ctx.beginPath();
-            ctx.arc(x, y, 1.1, 0, Math.PI * 2);
-            ctx.fillStyle = c.ink;
-            ctx.globalAlpha = 0.16;
-            ctx.fill();
-          }
-        }
-        ctx.globalAlpha = 1;
+  function initAmbientDiagram() {
+    const diagram = document.querySelector("[data-ambient]");
+    if (!diagram || S().prefersReducedMotion()) return;
+    let frame = 0;
+    diagram.addEventListener("pointermove", function (event) {
+      const bounds = diagram.getBoundingClientRect();
+      const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 7;
+      const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 7;
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(function () {
+        diagram.style.setProperty("--drift-x", x.toFixed(2) + "px");
+        diagram.style.setProperty("--drift-y", y.toFixed(2) + "px");
       });
-    }
-
-    function startLoop() {
-      if (reduceMotion) { staticFrame(); return; }
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(frame);
-    }
-
-    var panel = canvas.parentElement;
-    if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) startLoop();
-          else cancelAnimationFrame(raf);
-        });
-      }, { threshold: 0.05 });
-      io.observe(panel);
-    } else {
-      startLoop();
-    }
-
-    panel.addEventListener("pointermove", function (e) {
-      var rect = canvas.getBoundingClientRect();
-      pointer.x = e.clientX - rect.left;
-      pointer.y = e.clientY - rect.top;
-      pointer.active = true;
-      if (reduceMotion) staticFrame();
     });
-    panel.addEventListener("pointerleave", function () { pointer.active = false; });
-
-    window.addEventListener("resize", function () {
-      resize();
-      if (reduceMotion) staticFrame();
+    diagram.addEventListener("pointerleave", function () {
+      diagram.style.setProperty("--drift-x", "0px");
+      diagram.style.setProperty("--drift-y", "0px");
     });
-    document.addEventListener("kitilab:themechange", function () {
-      if (reduceMotion) staticFrame();
-    });
-    resize();
-    startLoop();
   }
 
-  /* ---------- boot ---------- */
-  function renderAll() {
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.KITILAB_SITE) return;
     renderProjects();
     renderUpdatesPreview();
-  }
-  renderAll();
-  document.addEventListener("kitilab:langchange", renderAll);
-  document.addEventListener("kitilab:themechange", function () {
-    // nothing theme-dependent beyond canvas colors, handled inside initLattice
+    initAmbientDiagram();
+    S().onLanguageChange(function () {
+      renderProjects();
+      renderUpdatesPreview();
+    });
   });
-  initLattice();
-})();
+}());

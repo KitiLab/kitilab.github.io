@@ -245,7 +245,7 @@ window.KEYRAG_DATA = {
       descKey: "archL1Desc",
       metrics: [
         { labelKey: "archMetricPdfSpeed", value: "97.4 to 204.9 pages/sec" },
-        { labelKey: "archMetricCodeAst", value: "Python AST · TS · JS · Rust · Go · C++ · Java" },
+        { labelKey: "archMetricCodeAst", value: "Python AST, TS / JS / Rust / Go / C++ / Java" },
         { labelKey: "archMetricVisionLane", value: "Offline 1.75 ms int8[256]" }
       ],
       provenance: "(page, section) | (file, symbol, Lstart-Lend) | (asset_id, bbox)"
