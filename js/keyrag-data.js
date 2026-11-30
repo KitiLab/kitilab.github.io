@@ -1,16 +1,7 @@
-/* KitiLab KeyRAG v2.0.0 verified benchmark & architecture dataset.
+/* KeyRAG v2.0.0 verified benchmark, architecture, and integration snippet dataset.
  * Source: KeyRAG-main/bench/results/{scifact,nfcorpus,scale,multidomain}.json & README.md.
  */
-window.KITILAB_DATA = {
-  release: {
-    version: "v2.0.0",
-    license: "MIT",
-    repoUrl: "https://github.com/KitiLab/KeyRAG",
-    releaseUrl: "https://github.com/KitiLab/KeyRAG/releases/tag/v2.0.0",
-    orgUrl: "https://github.com/KitiLab",
-    email: "hello.kitilab@gmail.com"
-  },
-
+window.KEYRAG_DATA = {
   beir: {
     scifact: {
       id: "scifact",
@@ -171,85 +162,17 @@ window.KITILAB_DATA = {
   },
 
   scale: [
-    {
-      chunks: 1000,
-      label: "1k",
-      buckets: 1,
-      fts5P50: 0.72,
-      vecP50: 1.89,
-      hybridP50: 2.53,
-      hybridP95: 2.75,
-      vaultMb: 1.2
-    },
-    {
-      chunks: 10000,
-      label: "10k",
-      buckets: 64,
-      fts5P50: 0.99,
-      vecP50: 2.48,
-      hybridP50: 3.05,
-      hybridP95: 3.33,
-      vaultMb: 46.8
-    },
-    {
-      chunks: 50000,
-      label: "50k",
-      buckets: 64,
-      fts5P50: 1.73,
-      vecP50: 3.21,
-      hybridP50: 4.17,
-      hybridP95: 4.50,
-      vaultMb: 97.3
-    },
-    {
-      chunks: 100000,
-      label: "100k",
-      buckets: 64,
-      fts5P50: 1.96,
-      vecP50: 5.00,
-      hybridP50: 6.19,
-      hybridP95: 6.39,
-      vaultMb: 194.0
-    }
+    { chunks: 1000, label: "1k", buckets: 1, fts5P50: 0.72, vecP50: 1.89, hybridP50: 2.53, hybridP95: 2.75, vaultMb: 1.2 },
+    { chunks: 10000, label: "10k", buckets: 64, fts5P50: 0.99, vecP50: 2.48, hybridP50: 3.05, hybridP95: 3.33, vaultMb: 46.8 },
+    { chunks: 50000, label: "50k", buckets: 64, fts5P50: 1.73, vecP50: 3.21, hybridP50: 4.17, hybridP95: 4.50, vaultMb: 97.3 },
+    { chunks: 100000, label: "100k", buckets: 64, fts5P50: 1.96, vecP50: 5.00, hybridP50: 6.19, hybridP95: 6.39, vaultMb: 194.0 }
   ],
 
   footprint: [
-    {
-      id: "keyrag",
-      name: "KeyRAG v2.0",
-      mb: 12,
-      displaySize: "12 MB",
-      ratio: "1x",
-      isKeyrag: true,
-      detailKey: "fpDetailKeyrag"
-    },
-    {
-      id: "fastembed",
-      name: "FastEmbed ONNX + bge-small + SQLite",
-      mb: 210,
-      displaySize: "210 MB",
-      ratio: "17.5x",
-      isKeyrag: false,
-      detailKey: "fpDetailFastembed"
-    },
-    {
-      id: "chroma",
-      name: "ChromaDB + MiniLM-L6 (PyTorch CPU)",
-      mb: 1450,
-      displaySize: "1.45 GB",
-      ratio: "121x",
-      isKeyrag: false,
-      detailKey: "fpDetailChroma"
-    },
-    {
-      id: "langchain",
-      name: "LangChain + Qdrant + bge-base + Docker",
-      mb: 3200,
-      displaySize: "3.20 GB",
-      ratio: "267x",
-      isKeyrag: false,
-      detailKey: "fpDetailLangchain"
-    }
+    { id: "keyrag", name: "KeyRAG v2.0", mb: 12, displaySize: "12 MB", ratio: "1x", isKeyrag: true, detailKey: "fpDetailKeyrag" },
+    { id: "fastembed", name: "FastEmbed ONNX + bge-small + SQLite", mb: 210, displaySize: "210 MB", ratio: "17.5x", isKeyrag: false, detailKey: "fpDetailFastembed" },
+    { id: "chroma", name: "ChromaDB + MiniLM-L6 (PyTorch CPU)", mb: 1450, displaySize: "1.45 GB", ratio: "121x", isKeyrag: false, detailKey: "fpDetailChroma" },
+    { id: "langchain", name: "LangChain + Qdrant + bge-base + Docker", mb: 3200, displaySize: "3.20 GB", ratio: "267x", isKeyrag: false, detailKey: "fpDetailLangchain" }
   ],
 
   multidomain: [
@@ -308,30 +231,9 @@ window.KITILAB_DATA = {
   ],
 
   pdfSpeed: [
-    {
-      paper: "Attention Is All You Need",
-      pages: 15,
-      layoutKey: "layout1ColNeurips",
-      parseMs: 153.9,
-      pagesPerSec: 97.4,
-      figures: 10
-    },
-    {
-      paper: "BERT",
-      pages: 16,
-      layoutKey: "layout2ColAcl",
-      parseMs: 122.2,
-      pagesPerSec: 130.9,
-      figures: 17
-    },
-    {
-      paper: "RAG",
-      pages: 19,
-      layoutKey: "layout1ColNeurips",
-      parseMs: 92.7,
-      pagesPerSec: 204.9,
-      figures: 10
-    }
+    { paper: "Attention Is All You Need", pages: 15, layoutKey: "layout1ColNeurips", parseMs: 153.9, pagesPerSec: 97.4, figures: 10 },
+    { paper: "BERT", pages: 16, layoutKey: "layout2ColAcl", parseMs: 122.2, pagesPerSec: 130.9, figures: 17 },
+    { paper: "RAG", pages: 19, layoutKey: "layout1ColNeurips", parseMs: 92.7, pagesPerSec: 204.9, figures: 10 }
   ],
 
   architectureLayers: [
@@ -343,7 +245,7 @@ window.KITILAB_DATA = {
       descKey: "archL1Desc",
       metrics: [
         { labelKey: "archMetricPdfSpeed", value: "97.4 to 204.9 pages/sec" },
-        { labelKey: "archMetricCodeAst", value: "Python AST + TS/JS/Rust/Go/C++/Java" },
+        { labelKey: "archMetricCodeAst", value: "Python AST, TS / JS / Rust / Go / C++ / Java" },
         { labelKey: "archMetricVisionLane", value: "Offline 1.75 ms int8[256]" }
       ],
       provenance: "(page, section) | (file, symbol, Lstart-Lend) | (asset_id, bbox)"
@@ -383,7 +285,7 @@ window.KITILAB_DATA = {
       metrics: [
         { labelKey: "archMetricHybrid100k", value: "6.19 ms P50 / 6.39 ms P95" },
         { labelKey: "archMetricSciFactHybrid", value: "72.83% nDCG@10 / 86.79% R@10" },
-        { labelKey: "archMetricNoReranker", value: "Web cross-encoder removed (-2.64 pts, 40x slower)" }
+        { labelKey: "archMetricNoReranker", value: "TinyBERT cut (-2.64 pts, 40x slower)" }
       ],
       provenance: "modality = all | text | visual | code"
     },
@@ -391,7 +293,7 @@ window.KITILAB_DATA = {
       id: "encoders",
       code: "L5",
       titleKey: "archL5Title",
-      shortSpec: "Unified Multimodal Encoders",
+      shortSpec: "Unified 256-d Multimodal Encoders",
       descKey: "archL5Desc",
       metrics: [
         { labelKey: "archMetricLocalCpp", value: "EmbeddingGemma 2 (llama-server)" },
@@ -404,7 +306,6 @@ window.KITILAB_DATA = {
 
   snippets: {
     sdk: {
-      lang: "python",
       filename: "memory_demo.py",
       en: `from keyrag import KeyRAG
 
@@ -428,9 +329,8 @@ with KeyRAG("memory.krag") as kb:
     imgs = kb.search_image("query_diagram.png", top_k=5)`
     },
     cli: {
-      lang: "bash",
       filename: "terminal.sh",
-      en: `# Install native SKILL.md for coding agents
+      en: `# Install native SKILL.md for Claude Code, Cursor, Codex, or Gemini CLI
 keyrag install-skill --client claude
 keyrag install-skill --client cursor
 
@@ -442,7 +342,7 @@ keyrag ingest keyrag/ --db memory.krag
 keyrag search "attention architecture diagram" --modality visual --db memory.krag --json
 keyrag search "quantize int8 vector" --modality code --db memory.krag --json
 keyrag search --image query_diagram.png --db memory.krag --top 5 --json`,
-      zh: `# 为编码代理安装原生 SKILL.md
+      zh: `# 为 Claude Code、Cursor、Codex 或 Gemini CLI 安装原生 SKILL.md
 keyrag install-skill --client claude
 keyrag install-skill --client cursor
 
@@ -456,7 +356,6 @@ keyrag search "quantize int8 vector" --modality code --db memory.krag --json
 keyrag search --image query_diagram.png --db memory.krag --top 5 --json`
     },
     mcp: {
-      lang: "bash",
       filename: "mcp_server.sh",
       en: `# Register zero-dependency stdio MCP for Claude Desktop, Cursor, or VS Code
 keyrag --db memory.krag install --client claude-desktop
@@ -470,7 +369,6 @@ keyrag --db memory.krag install --client claude-desktop
 keyrag --db memory.krag serve --http --port 8765`
     },
     encoders: {
-      lang: "python",
       filename: "multimodal_encoders.py",
       en: `from keyrag import KeyRAG
 
@@ -493,5 +391,34 @@ kb_gemini = KeyRAG("memory.krag", provider="gemini")
 # 兼容 OpenAI 或本地 Ollama 接口，通过 Matryoshka 截断至 256 维
 kb_ollama = KeyRAG("memory.krag", provider="ollama")`
     }
+  },
+
+  reproScript: {
+    en: `git clone https://github.com/KitiLab/KeyRAG.git
+cd KeyRAG
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[export]"
+
+# Export 7.44 MB blink-8M/int8 static table once
+keyrag export-model --model minishlab/blink-8M
+
+# Reproduce BEIR NLP, 100k scale, and 4-domain multimodal benchmarks
+python bench/run_beir.py --dataset scifact
+python bench/run_beir.py --dataset nfcorpus
+python bench/run_scale.py --sizes 1000,10000,50000,100000
+python bench/run_multidomain.py`,
+    zh: `git clone https://github.com/KitiLab/KeyRAG.git
+cd KeyRAG
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[export]"
+
+# 导出一次 7.44 MB blink-8M/int8 静态词向量表
+keyrag export-model --model minishlab/blink-8M
+
+# 本地复现 BEIR 文本、10 万分块扩展与四大模态全部基准测试
+python bench/run_beir.py --dataset scifact
+python bench/run_beir.py --dataset nfcorpus
+python bench/run_scale.py --sizes 1000,10000,50000,100000
+python bench/run_multidomain.py`
   }
 };

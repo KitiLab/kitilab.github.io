@@ -1,21 +1,23 @@
-/* KitiLab bilingual dictionary (EN / 中文).
- * Every UI string, aria label, chart axis, tooltip label, table header, and code caption is mirrored.
- */
+/* KitiLab Complete Bilingual Dictionary (EN / 中文) across Home, KeyRAG, and Updates. */
 window.KITILAB_I18N = {
   en: {
-    pageTitle: "KitiLab | KeyRAG v2.0 Single-File Multimodal AI Memory",
-    metaDescription: "KitiLab systems engineering and AI research lab. KeyRAG v2.0 is a single-file native multimodal AI memory engine for NLP, Computer Vision, PDF figures, and code on CPU.",
+    // Page titles & descriptions
+    homeTitle: "KitiLab | Systems Engineering and AI Research Lab",
+    homeDesc: "KitiLab is a systems engineering and AI research lab building fast, single-file, zero-bloat AI and systems software that runs natively on local hardware.",
+    keyragTitle: "KeyRAG v2.0 | KitiLab Flagship Multimodal AI Memory",
+    keyragDesc: "KeyRAG v2.0.0 by KitiLab: single-file native multimodal AI memory engine (.krag SQLite) for NLP, Computer Vision, PDF figures, and code on CPU.",
+    updatesTitle: "Updates & Releases | KitiLab",
+    updatesDesc: "Official KitiLab release announcements, benchmark notes, and engineering changelogs.",
+
     skipToContent: "Skip to main content",
     brandName: "KitiLab",
-    brandSubtitle: "Systems engineering and AI research lab.",
+    brandTagline: "Systems engineering and AI research lab.",
 
-    // Navigation
+    // Shared Navigation & Utility Controls
+    navHome: "Home",
     navKeyrag: "KeyRAG",
-    navBenchmarks: "Benchmarks",
-    navArchitecture: "Architecture",
-    navQuickstart: "Quickstart",
+    navUpdates: "Updates",
     navPrinciples: "Principles",
-    navGithub: "GitHub",
     navPrimaryLabel: "Primary navigation",
     navMobileLabel: "Mobile navigation",
     openMenuAria: "Open navigation menu",
@@ -25,13 +27,90 @@ window.KITILAB_I18N = {
     themeToLightAria: "Switch to light theme",
     themeLightLabel: "Light",
     themeDarkLabel: "Dark",
+    githubIconAria: "KitiLab on GitHub",
+    githubTooltip: "GitHub (github.com/KitiLab)",
+    gmailIconAria: "Email KitiLab (hello.kitilab@gmail.com)",
+    gmailTooltip: "Email hello.kitilab@gmail.com",
+    copyEmailLabel: "Copy email",
+    copyEmailCopied: "Email copied",
+    copyEmailFailed: "Copy failed",
 
-    // Hero (#keyrag)
-    heroIndex: "01 / FLAGSHIP RELEASE · MIT LICENSE",
-    heroTitle: "KeyRAG v2.0: Single-file multimodal AI memory on CPU.",
-    heroLead: "One portable .krag SQLite file for NLP, Computer Vision, PDF figures, and source code. Runs locally on a laptop CPU with zero PyTorch, zero Docker, and zero background servers.",
+    // Home Page: Org Hero
+    homeHeroIndex: "01 / ORGANIZATION · OPEN-SOURCE SYSTEMS LAB",
+    homeHeroTitle: "Fast, single-file AI and systems software built for local hardware.",
+    homeHeroLead: "KitiLab is a systems engineering and AI research lab. We design compact, verifiable, zero-bloat tools that compile close to the metal and run natively on everyday CPUs without distributed servers or gigabyte runtimes.",
+    homeCtaProjects: "Browse Published Projects",
+    homeCtaUpdates: "Read Lab Updates",
+    homeHeroMetaOrg: "Organization",
+    homeHeroMetaOrgVal: "KitiLab (Independent Lab)",
+    homeHeroMetaLicense: "Default License",
+    homeHeroMetaLicenseVal: "MIT Open Source",
+    homeHeroMetaFlagship: "Current Flagship",
+    homeHeroMetaFlagshipVal: "KeyRAG v2.0.0",
+    homeHeroMetaContact: "Direct Contact",
+    homeHeroMetaContactVal: "hello.kitilab@gmail.com",
+
+    // Home Page: Research Focus Areas (Asymmetric editorial ledger)
+    focusIndex: "02 / RESEARCH FOCUS",
+    focusTitle: "Where KitiLab focuses its engineering effort.",
+    focusLead: "Modern AI tooling often stacks heavy frameworks on top of fragile cloud services. Our work strips those layers back to inspectable, local-first foundations.",
+    focus1Title: "Native local-first AI infrastructure",
+    focus1Body: "Portable single-file formats that move like ordinary documents and execute directly on laptop CPUs with zero background daemons or Docker containers.",
+    focus2Title: "Compiled C and C++ kernels over runtime bloat",
+    focus2Body: "Deliberately routing PDF layout analysis, full-text stemming, and quantized vector search through native C/C++ libraries instead of multi-gigabyte ML stacks.",
+    focus3Title: "Reproducible public benchmarks",
+    focus3Body: "Every shipped release includes local reproduction scripts, public BEIR evaluations, and honest ablation notes covering what failed as well as what succeeded.",
+    focus4Title: "Verifiable provenance by default",
+    focus4Body: "Retrieval outputs carry exact document page numbers, figure bounding boxes, or AST symbol line ranges so downstream workflows can check every source.",
+
+    // Home Page: Projects Registry
+    projectsIndex: "03 / PROJECTS REGISTRY",
+    projectsTitle: "Published open-source software.",
+    projectsLead: "Each project ships with reproducible benchmarks, clean source code, and an MIT license.",
+    projectsRegistryNote: "New KitiLab research tools are published in this registry only when they reach reproducible release quality.",
+    projectsRepoAria: "Open GitHub repository",
+    projectsReleaseLabel: "Release Notes",
+    projectsEmptyTitle: "No projects published",
+    projectsEmptyBody: "Project registry entries could not be loaded.",
+
+    // Home Page: Latest Updates Preview
+    homeUpdatesIndex: "04 / LATEST UPDATES",
+    homeUpdatesTitle: "Recent releases and engineering milestones.",
+    homeUpdatesLead: "Chronological log of public tags, benchmark verifications, and codebase audits.",
+    homeUpdatesViewAll: "View All Updates & Changelog",
+    readReleaseNotes: "GitHub Release",
+    openProjectLink: "Project Page",
+
+    // Home Page: Lab Principles
+    prIndex: "05 / LAB PRINCIPLES",
+    prTitle: "Four constraints governing every KitiLab release.",
+    prLead: "Engineering standards enforced before any tool is tagged public.",
+    pr1Title: "Measure before adding complexity",
+    pr1Body: "Every component must improve accuracy or latency on reproducible public benchmarks. When a 17 MB TinyBERT cross-encoder lowered SciFact nDCG@10 from 72.60% to 69.96% while slowing queries 40x to 399 ms, we removed it from the default path.",
+    pr2Title: "Local CPU first, single-file portable",
+    pr2Body: "AI memory should copy like a document, not deploy like a distributed cluster. A single .krag SQLite file serves 100,000 chunks in 6.19 ms P50 on a laptop CPU without PyTorch, Docker, or background daemons.",
+    pr3Title: "Compiled C/C++ kernels over runtime bloat",
+    pr3Body: "Push PDF layout analysis, Porter stemming, and quantized int8 vector search into native libraries (pypdfium2, SQLite FTS5, sqlite-vec) so the entire install stays near 12 MB instead of gigabytes.",
+    pr4Title: "Verifiable provenance by default",
+    pr4Body: "Retrieval without exact source coordinates invites hallucinated citations. KeyRAG stamps every chunk with exact paper page and section, figure bounding box, or file symbol line range.",
+
+    // Home Page: Connect Band
+    connectIndex: "06 / OPEN COLLABORATION",
+    connectTitle: "Collaborate, report issues, or reach the lab.",
+    connectLead: "KitiLab publishes open-source software and welcomes reproducible bug reports, benchmark verifications, and systems research correspondence.",
+    connectGithubBtn: "Visit KitiLab on GitHub",
+    connectMailtoBtn: "Open Mail App",
+    connectGmailWebBtn: "Compose in Gmail",
+
+    // KeyRAG Page (/keyrag/)
+    breadcrumbLabel: "Breadcrumb",
+    breadcrumbHome: "KitiLab Home",
+    breadcrumbKeyrag: "KeyRAG v2.0",
+    krHeroIndex: "01 / FLAGSHIP PROJECT · KEYRAG v2.0.0 · MIT",
+    krHeroTitle: "KeyRAG v2.0: Single-file multimodal AI memory on CPU.",
+    krHeroLead: "One portable .krag SQLite file for NLP, Computer Vision, PDF figures, and source code. Runs natively on a laptop CPU with zero PyTorch, zero Docker, and zero background servers.",
     ctaGithub: "Inspect KeyRAG on GitHub",
-    ctaBenchmarks: "Read Benchmark Data",
+    ctaBenchmarks: "Jump to Benchmarks",
     ctaRelease: "v2.0.0 Release Notes",
 
     metricModelLabel: "Static int8 table",
@@ -58,11 +137,10 @@ window.KITILAB_I18N = {
     specRowPlatformLabel: "Measured Host",
     specRowPlatformValue: "x86_64 Linux CPU (SQLite 3.54, local benchmarks)",
 
-    // Benchmarks (#benchmarks)
+    // KeyRAG Benchmarks
     benchIndex: "02 / VERIFIED BENCHMARKS",
     benchTitle: "Locally reproducible retrieval, scale, and footprint numbers.",
-    benchLead: "Every chart below renders verified measurements from KeyRAG v2.0.0 benchmark runs alongside clearly marked published Transformer references. Hover or focus any bar or point for full metrics.",
-
+    benchLead: "Every chart renders verified measurements from KeyRAG v2.0.0 runs alongside clearly marked published Transformer references. Hover or focus any bar or point for full metrics.",
     chartTabBeir: "BEIR SciFact & NFCorpus",
     chartTabScale: "1k to 100k Scale Latency",
     chartTabFootprint: "Install Footprint (Log)",
@@ -85,7 +163,6 @@ window.KITILAB_I18N = {
     scaleLegendHybrid95: "Hybrid P95",
     scaleSub10Zone: "Sub-10 ms target zone",
     scaleAxisX: "Indexed chunks in one .krag file",
-    scaleAxisY: "Query latency (ms)",
 
     fpAxisX: "Install footprint (MB, logarithmic scale)",
     fpDetailKeyrag: "0 MB PyTorch, single .krag file, C SQLite + sqlite-vec + pypdfium2 + 7.4 MB blink-8M.",
@@ -114,10 +191,8 @@ window.KITILAB_I18N = {
     tooltipVault: "Vault Size",
     tooltipRatio: "Relative Size",
     tooltipDataset: "Dataset",
-    tooltipNote: "Note",
     tooltipRefNote: "Published BEIR Transformer reference",
 
-    // Filterable tables
     tablesHeading: "Full Benchmark Tables",
     tableTabBeir: "BEIR NLP",
     tableTabScale: "1k-100k Scale",
@@ -128,14 +203,13 @@ window.KITILAB_I18N = {
     tableFilterClear: "Clear filter",
     tableLoadingText: "Updating benchmark table...",
     tableErrorTitle: "Benchmark dataset unavailable",
-    tableErrorBody: "The local benchmark data structure could not be read. Reload the page to restore verified tables.",
+    tableErrorBody: "The local benchmark data structure could not be read. Reload to restore verified tables.",
     tableErrorRetry: "Reload table",
     tableEmptyTitle: "No matching benchmark rows",
     tableEmptyBody: "No verified entries match your current filter query.",
     tableEmptyReset: "Reset filter",
     tableRowsShown: "rows shown",
 
-    // Table headers
     thDataset: "Dataset",
     thSystem: "System",
     thOrigin: "Origin",
@@ -167,7 +241,7 @@ window.KITILAB_I18N = {
     originLocal: "Local CPU",
     originRef: "Published Ref",
 
-    // Architecture (#architecture)
+    // KeyRAG Architecture
     archIndex: "03 / SINGLE-FILE ARCHITECTURE",
     archTitle: "Four retrieval stacks collapsed into one .krag file.",
     archLead: "Instead of maintaining separate vector databases, PDF OCR services, image indices, and code search servers, KeyRAG embeds compiled C and C++ engines inside a single portable SQLite vault.",
@@ -177,12 +251,11 @@ window.KITILAB_I18N = {
     archStep2Body: "Every chunk is indexed once into live Porter FTS5 plus O(K) fts5vocab Adaptive IDF and C sqlite-vec IVF-Int8 Voronoi partitions, achieving 6.19 ms P50 hybrid search at 100,000 chunks.",
     archStep3Title: "3. Offline Default or Unified Multimodal Encoders",
     archStep3Body: "Ships offline with 7.44 MB minishlab/blink-8M/int8 and a 1.75 ms int8[256] visual lane, or plugs into EmbeddingGemma 2 (llama-server), Gemini Embedding 2 REST, Ollama, or OpenAI via Matryoshka 256-d projection.",
-
     archDiagramTitle: "Interactive .krag v2.0 Layer Inspector",
     archDiagramHint: "Select any layer to inspect verified runtime parameters and citation provenance.",
     archInspectorProvenance: "Provenance / Storage Layout",
     archL1Title: "L1 · Native Multimodal Ingestion",
-    archL1Desc: "Direct C++ PDFium text and figure extraction, zero-dependency image decoding with 256-d visual descriptors, and AST symbol chunking across Python, TypeScript, JavaScript, Rust, Go, C/C++, and Java.",
+    archL1Desc: "Direct C++ PDFium text and figure extraction, zero-dependency image decoding with 256-d visual descriptors, and AST symbol chunking across Python, TS, JS, Rust, Go, C++, and Java.",
     archL2Title: "L2 · Live Porter FTS5 + fts5vocab",
     archL2Desc: "Compiled C SQLite full-text index using Porter stemming and live corpus term statistics via fts5vocab to weight rare technical tokens dynamically without external index builds.",
     archL3Title: "L3 · sqlite-vec IVF-Int8 Vector Store",
@@ -191,7 +264,6 @@ window.KITILAB_I18N = {
     archL4Desc: "Combines lexical BM25 and dense cosine candidates with query-adaptive IDF weighting and modality predicates (all, text, visual, code), without a slow web cross-encoder.",
     archL5Title: "L5 · Pluggable Unified 256-d Encoders",
     archL5Desc: "Swap the default offline table for unified text-and-image vector spaces through local C++ EmbeddingGemma 2, Gemini Embedding 2 REST, Ollama, or OpenAI endpoints.",
-
     archMetricPdfSpeed: "PDFium Throughput",
     archMetricCodeAst: "Code Parsers",
     archMetricVisionLane: "Offline Visual Search",
@@ -208,7 +280,7 @@ window.KITILAB_I18N = {
     archMetricCloudRest: "Cloud Unified REST",
     archMetricCompat: "OpenAI-Compatible",
 
-    // Quickstart (#quickstart)
+    // KeyRAG Quickstart
     qsIndex: "04 / QUICKSTART & INTEGRATIONS",
     qsTitle: "Three lines in Python, native agent SKILL.md, or zero-dep MCP.",
     qsLead: "Drop KeyRAG directly into Python scripts with zero server overhead, install the native SKILL.md for Claude Code and Cursor, or serve MCP over stdio and Streamable HTTP.",
@@ -224,47 +296,61 @@ window.KITILAB_I18N = {
     copyBtnCopied: "Copied to clipboard",
     copyBtnFailed: "Copy failed, select text manually",
     qsReproTitle: "Reproduce Every Benchmark Locally",
-    qsReproDesc: "Clone KitiLab/KeyRAG, export blink-8M once, and re-run BEIR SciFact, NFCorpus, 100k scale, and 4-domain benchmarks on your own CPU.",
-    qsReproCmd: "git clone https://github.com/KitiLab/KeyRAG.git && cd KeyRAG && pip install -e '.[export]'",
-    qsCopyReproAria: "Copy clone and install command",
+    qsReproDesc: "Clone KitiLab/KeyRAG, export blink-8M once, and re-run BEIR SciFact, NFCorpus, 100k scale, and 4-domain benchmarks directly on your CPU.",
+    qsCopyReproLabel: "Copy benchmark script",
 
-    // Principles (#principles)
-    prIndex: "05 / LAB PRINCIPLES",
-    prTitle: "How KitiLab builds retrieval and AI systems.",
-    prLead: "Four engineering constraints that govern our research prototypes and open-source releases.",
-    pr1Title: "Measure before adding complexity",
-    pr1Body: "Every component must improve accuracy or latency on reproducible public benchmarks. When a 17 MB TinyBERT cross-encoder lowered SciFact nDCG@10 from 72.60% to 69.96% while slowing queries 40x to 399 ms, we removed it from the default path.",
-    pr2Title: "Local CPU first, single-file portable",
-    pr2Body: "AI memory should copy like a document, not deploy like a distributed cluster. A single .krag SQLite file serves 100,000 chunks in 6.19 ms P50 on a laptop CPU without PyTorch, Docker, or background daemons.",
-    pr3Title: "Compiled C/C++ kernels over runtime bloat",
-    pr3Body: "Push PDF layout analysis, Porter stemming, and quantized int8 vector search into native libraries (pypdfium2, SQLite FTS5, sqlite-vec) so the entire install stays near 12 MB instead of gigabytes.",
-    pr4Title: "Verifiable provenance by default",
-    pr4Body: "Retrieval without exact source coordinates invites hallucinated citations. KeyRAG stamps every chunk with exact paper page and section, figure bounding box, or file symbol line range.",
+    // Updates Page (/updates/)
+    upHeroIndex: "01 / LAB LOG · RELEASES & CHANGELOG",
+    upHeroTitle: "KitiLab Updates & Releases.",
+    upHeroLead: "Verified release notes, benchmark milestones, and engineering audits published across KitiLab repositories.",
+    upFilterAll: "All",
+    upFilterReleases: "Releases",
+    upFilterBenchmarks: "Benchmarks",
+    upFilterEngineering: "Engineering",
+    upFilterLabel: "Filter updates by category",
+    upSearchLabel: "Search updates",
+    upSearchPlaceholder: "Filter by version, keyword, or benchmark...",
+    upSearchClear: "Clear search",
+    upCountSuffix: "entries shown",
+    upExpandDetails: "Show release details",
+    upCollapseDetails: "Hide release details",
+    upEmptyTitle: "No matching updates",
+    upEmptyBody: "No published updates match the selected category or search query.",
+    upEmptyReset: "Show all updates",
+    upErrorTitle: "Updates feed unavailable",
+    upErrorBody: "Could not read js/updates-data.js. Reload to try again.",
+    upErrorRetry: "Retry",
+    upCatReleases: "Release",
+    upCatBenchmarks: "Benchmarks",
+    upCatEngineering: "Engineering",
 
-    // Footer
-    footerLicense: "KeyRAG v2.0.0 is released under the MIT License.",
-    footerLinksHeading: "Resources",
-    footerRepo: "KeyRAG Repository",
-    footerRelease: "v2.0.0 Release",
-    footerOrg: "KitiLab on GitHub",
-    footerEmail: "hello.kitilab@gmail.com",
+    // Shared Footer
+    footerLicense: "Published under the MIT License.",
+    footerPagesHeading: "Pages",
+    footerChannelsHeading: "Connect",
+    footerGithubLabel: "GitHub",
+    footerGmailLabel: "hello.kitilab@gmail.com",
     footerTop: "Back to top"
   },
 
   zh: {
-    pageTitle: "KitiLab | KeyRAG v2.0 单文件原生多模态 AI 记忆引擎",
-    metaDescription: "KitiLab 系统工程与人工智能研究实验室。KeyRAG v2.0 是一款单文件原生多模态 AI 记忆引擎，在本地 CPU 上统一检索 NLP、计算机视觉、PDF 图表与源码。",
+    // Page titles & descriptions
+    homeTitle: "KitiLab | 系统工程与人工智能研究实验室",
+    homeDesc: "KitiLab 是一家系统工程与人工智能研究实验室，专注于构建高速、单文件、零臃肿、可在本地硬件原生运行的 AI 与系统软件。",
+    keyragTitle: "KeyRAG v2.0 | KitiLab 旗舰多模态 AI 记忆引擎",
+    keyragDesc: "KitiLab KeyRAG v2.0.0：单文件原生多模态 AI 记忆引擎（.krag SQLite），在本地 CPU 上统一检索 NLP、计算机视觉、PDF 图表与源码。",
+    updatesTitle: "动态与版本发布 | KitiLab",
+    updatesDesc: "KitiLab 官方版本发布日志、基准测试里程碑与工程审计记录。",
+
     skipToContent: "跳至主要内容",
     brandName: "KitiLab",
-    brandSubtitle: "系统工程与人工智能研究实验室。",
+    brandTagline: "系统工程与人工智能研究实验室。",
 
-    // Navigation
+    // Shared Navigation & Utility Controls
+    navHome: "首页",
     navKeyrag: "KeyRAG",
-    navBenchmarks: "基准测试",
-    navArchitecture: "系统架构",
-    navQuickstart: "快速上手",
+    navUpdates: "更新日志",
     navPrinciples: "工程原则",
-    navGithub: "GitHub",
     navPrimaryLabel: "主导航",
     navMobileLabel: "移动端导航",
     openMenuAria: "打开导航菜单",
@@ -274,13 +360,90 @@ window.KITILAB_I18N = {
     themeToLightAria: "切换至浅色主题",
     themeLightLabel: "浅色",
     themeDarkLabel: "深色",
+    githubIconAria: "KitiLab GitHub 组织主页",
+    githubTooltip: "GitHub (github.com/KitiLab)",
+    gmailIconAria: "发送邮件至 hello.kitilab@gmail.com",
+    gmailTooltip: "发送邮件至 hello.kitilab@gmail.com",
+    copyEmailLabel: "复制邮箱",
+    copyEmailCopied: "邮箱已复制",
+    copyEmailFailed: "复制失败",
 
-    // Hero (#keyrag)
-    heroIndex: "01 / 核心开源发布 · MIT 协议",
-    heroTitle: "KeyRAG v2.0：运行在 CPU 上的单文件多模态 AI 记忆引擎。",
-    heroLead: "一个可便携传输的 .krag SQLite 文件，统一索引文本、计算机视觉图像、PDF 图表与源代码。无需 PyTorch、无需 Docker、无需后台服务，直接在笔记本 CPU 上运行。",
+    // Home Page: Org Hero
+    homeHeroIndex: "01 / 研究组织 · 开源系统实验室",
+    homeHeroTitle: "为本地硬件打造高速、单文件、零臃肿的 AI 与系统软件。",
+    homeHeroLead: "KitiLab 是一家系统工程与人工智能研究实验室。我们专注于设计紧凑、可核验的开源底层软件，贴近原生编译内核，在普通笔记本 CPU 上直接运行，无需分布式集群或数 GB 依赖栈。",
+    homeCtaProjects: "查看已发布项目",
+    homeCtaUpdates: "浏览实验室动态",
+    homeHeroMetaOrg: "研究机构",
+    homeHeroMetaOrgVal: "KitiLab（独立实验室）",
+    homeHeroMetaLicense: "默认协议",
+    homeHeroMetaLicenseVal: "MIT 开源许可证",
+    homeHeroMetaFlagship: "当前旗舰项目",
+    homeHeroMetaFlagshipVal: "KeyRAG v2.0.0",
+    homeHeroMetaContact: "联系邮箱",
+    homeHeroMetaContactVal: "hello.kitilab@gmail.com",
+
+    // Home Page: Research Focus Areas
+    focusIndex: "02 / 研究方向",
+    focusTitle: "KitiLab 专注的四个工程方向。",
+    focusLead: "当下大量 AI 工具在脆弱的云端服务之上层层叠加庞大框架。我们的工作将其拆解并收敛为可检视、本地优先的系统基座。",
+    focus1Title: "本地优先的原生 AI 基础设施",
+    focus1Body: "采用像普通文档一样可复制传输的单文件格式，直接在笔记本 CPU 上执行，不依赖后台守护进程或 Docker 容器。",
+    focus2Title: "以编译级 C/C++ 内核替代臃肿运行时",
+    focus2Body: "将 PDF 版面解析、全文词干索引与量化向量检索下沉至原生 C/C++ 库，避免数 GB 级运行时依赖。",
+    focus3Title: "本地可复现的公开基准评测",
+    focus3Body: "每次版本发布均附带本地复现脚本、公开 BEIR 数据集评测以及诚实的消融结论，如实记录有效与无效方案。",
+    focus4Title: "默认提供可核验的精确溯源",
+    focus4Body: "检索命中默认附带论文页码与章节、图表边界框坐标或代码 AST 符号起止行号，便于下游核验每一条出处。",
+
+    // Home Page: Projects Registry
+    projectsIndex: "03 / 开源项目名录",
+    projectsTitle: "公开发布的系统与研究软件。",
+    projectsLead: "所有公开项目均包含本地可复现的基准测试、精简源码与 MIT 许可证。",
+    projectsRegistryNote: "新的 KitiLab 研究工具仅在达到可复现发布标准后才会收录至本名录。",
+    projectsRepoAria: "打开 GitHub 代码仓库",
+    projectsReleaseLabel: "发布说明",
+    projectsEmptyTitle: "暂无公开项目",
+    projectsEmptyBody: "无法加载项目名录数据。",
+
+    // Home Page: Latest Updates Preview
+    homeUpdatesIndex: "04 / 最新动态",
+    homeUpdatesTitle: "近期版本发布与工程里程碑。",
+    homeUpdatesLead: "按时间记录公开发布标签、基准测试验证与代码库审计进展。",
+    homeUpdatesViewAll: "查看全部更新与版本日志",
+    readReleaseNotes: "GitHub 发布页",
+    openProjectLink: "项目专题页",
+
+    // Home Page: Lab Principles
+    prIndex: "05 / 实验室工程原则",
+    prTitle: "约束每一次 KitiLab 发布的四条准则。",
+    prLead: "在正式打标签公开前必须满足的工程底线。",
+    pr1Title: "先实测，再决定是否增加复杂度",
+    pr1Body: "每个组件都必须在公开基准上证明精度或延迟收益。当 17 MB 的 TinyBERT 交叉编码器让 SciFact nDCG@10 从 72.60% 跌至 69.96% 并拖慢 40 倍至 399 ms 时，我们果断将其移出默认路径。",
+    pr2Title: "本地 CPU 优先，单文件可移植",
+    pr2Body: "AI 记忆应当像普通文档一样可复制分享，而非强绑定分布式集群。单个 .krag SQLite 文件即可在笔记本 CPU 上以 6.19 ms P50 检索 10 万分块，不依赖 PyTorch 或 Docker。",
+    pr3Title: "用编译级 C/C++ 内核替代臃肿运行时",
+    pr3Body: "将 PDF 版面解析、Porter 词干索引与 int8 量化向量检索下沉到 pypdfium2、SQLite FTS5 与 sqlite-vec 原生库，将完整安装体积压缩在 12 MB 左右。",
+    pr4Title: "默认输出可核验的精确溯源坐标",
+    pr4Body: "缺少出处坐标的检索结果会诱发幻觉引用。KeyRAG 为每条命中结果附带论文页码与章节、图表边界框，或源码文件与符号起止行号。",
+
+    // Home Page: Connect Band
+    connectIndex: "06 / 开放协作",
+    connectTitle: "参与开源协作、提交问题或联系实验室。",
+    connectLead: "KitiLab 持续发布开源基础设施，欢迎提交可复现的缺陷报告、独立基准验证与系统研究交流。",
+    connectGithubBtn: "访问 KitiLab GitHub",
+    connectMailtoBtn: "打开邮件客户端",
+    connectGmailWebBtn: "在 Gmail 网页版写信",
+
+    // KeyRAG Page (/keyrag/)
+    breadcrumbLabel: "面包屑导航",
+    breadcrumbHome: "KitiLab 首页",
+    breadcrumbKeyrag: "KeyRAG v2.0",
+    krHeroIndex: "01 / 旗舰开源项目 · KEYRAG v2.0.0 · MIT",
+    krHeroTitle: "KeyRAG v2.0：运行在 CPU 上的单文件多模态 AI 记忆引擎。",
+    krHeroLead: "一个可便携传输的 .krag SQLite 文件，统一索引文本、计算机视觉图像、PDF 图表与源代码。无需 PyTorch、无需 Docker、无需后台服务，直接在笔记本 CPU 上原生运行。",
     ctaGithub: "在 GitHub 查看 KeyRAG",
-    ctaBenchmarks: "查看基准测试数据",
+    ctaBenchmarks: "直达基准测试",
     ctaRelease: "v2.0.0 发布说明",
 
     metricModelLabel: "静态 int8 词向量表",
@@ -292,7 +455,7 @@ window.KITILAB_I18N = {
     metricFootprintLabel: "总安装体积",
     metricFootprintSub: "0 MB PyTorch，单文件",
 
-    specHeaderTitle: "硬件级规格表 · KEYRAG v2.0.0",
+    specHeaderTitle: "技术规格表 · KEYRAG v2.0.0",
     specHeaderBadge: "MIT",
     specRowFormatLabel: "存储容器",
     specRowFormatValue: "单文件 .krag SQLite v2",
@@ -307,11 +470,10 @@ window.KITILAB_I18N = {
     specRowPlatformLabel: "实测环境",
     specRowPlatformValue: "x86_64 Linux CPU（SQLite 3.54，本地可复现基准）",
 
-    // Benchmarks (#benchmarks)
+    // KeyRAG Benchmarks
     benchIndex: "02 / 已验证基准测试",
     benchTitle: "本地可复现的检索精度、十万级延迟与安装体积数据。",
-    benchLead: "以下图表全部基于 KeyRAG v2.0.0 本地实测结果与已公开的 Transformer 官方参考数据绘制，并明确区分来源。悬停或键盘聚焦任意柱状条与数据点即可查看完整指标。",
-
+    benchLead: "以下图表全部基于 KeyRAG v2.0.0 本地实测结果与公开 Transformer 参考值绘制，并明确标注来源。悬停或键盘聚焦任意柱条或数据点即可查看完整指标。",
     chartTabBeir: "BEIR SciFact 与 NFCorpus",
     chartTabScale: "1k 至 100k 规模延迟曲线",
     chartTabFootprint: "安装体积对比（对数刻度）",
@@ -326,7 +488,7 @@ window.KITILAB_I18N = {
     beirRefTag: "参考",
     beirLocalTag: "实测",
     beirAblationTitle: "诚实消融说明：为何 KeyRAG 默认移除 Web 交叉编码重排器",
-    beirAblationBody: "引入 cross-encoder/ms-marco-TinyBERT-L-2-v2（17 MB）后，SciFact 的 nDCG@10 从 72.60% 下降至 69.96%，且中位查询延迟暴涨 40 倍至 399 ms P50。因此 KeyRAG 默认路径彻底移除 Web 重排器，仅保留纯 C 词法与量化向量融合。",
+    beirAblationBody: "引入 cross-encoder/ms-marco-TinyBERT-L-2-v2（17 MB）后，SciFact 的 nDCG@10 从 72.60% 下降至 69.96%，且中位查询延迟增加 40 倍至 399 ms P50。因此 KeyRAG 默认路径移除了 Web 重排器，仅保留纯 C 词法与量化向量融合。",
 
     scaleLegendFts: "Porter FTS5 P50",
     scaleLegendVec: "sqlite-vec IVF-Int8 P50",
@@ -334,7 +496,6 @@ window.KITILAB_I18N = {
     scaleLegendHybrid95: "混合检索 P95",
     scaleSub10Zone: "10 ms 以内低延迟区间",
     scaleAxisX: "单个 .krag 文件内的索引分块数",
-    scaleAxisY: "查询延迟 (ms)",
 
     fpAxisX: "安装总体积（MB，对数刻度）",
     fpDetailKeyrag: "0 MB PyTorch，单文件 .krag，内置 C SQLite + sqlite-vec + pypdfium2 + 7.4 MB blink-8M。",
@@ -363,10 +524,8 @@ window.KITILAB_I18N = {
     tooltipVault: "文件体积",
     tooltipRatio: "相对体积",
     tooltipDataset: "测试数据集",
-    tooltipNote: "说明",
     tooltipRefNote: "BEIR 公开 Transformer 参考基准",
 
-    // Filterable tables
     tablesHeading: "完整基准数据表",
     tableTabBeir: "BEIR 文本检索",
     tableTabScale: "1k-100k 规模扩展",
@@ -384,7 +543,6 @@ window.KITILAB_I18N = {
     tableEmptyReset: "重置筛选",
     tableRowsShown: "条记录",
 
-    // Table headers
     thDataset: "数据集",
     thSystem: "检索系统",
     thOrigin: "数据来源",
@@ -416,7 +574,7 @@ window.KITILAB_I18N = {
     originLocal: "本地 CPU 实测",
     originRef: "公开参考值",
 
-    // Architecture (#architecture)
+    // KeyRAG Architecture
     archIndex: "03 / 单文件引擎架构",
     archTitle: "将四套割裂的检索栈收敛进一个 .krag 文件。",
     archLead: "无需同时运维向量数据库、PDF OCR 服务、图像索引与代码搜索服务，KeyRAG 将编译级 C 与 C++ 内核直接封装在单个可移植的 SQLite 文件中。",
@@ -426,12 +584,11 @@ window.KITILAB_I18N = {
     archStep2Body: "内容一次写入即同时更新 Porter FTS5、O(K) fts5vocab 自适应 IDF 与 C sqlite-vec IVF-Int8 倒排分桶，在 10 万分块规模下保持 6.19 ms P50 混合查询速度。",
     archStep3Title: "3. 离线默认引擎与可插拔统一编码器",
     archStep3Body: "离线默认内置 7.44 MB minishlab/blink-8M/int8 与 1.75 ms int8[256] 视觉通道，并可直接切换至本地 C++ EmbeddingGemma 2 (llama-server)、Gemini Embedding 2 REST、Ollama 或 OpenAI 统一 256 维向量空间。",
-
     archDiagramTitle: "交互式 .krag v2.0 架构分层检视器",
     archDiagramHint: "点击或聚焦任意层级，查看对应的实测参数与溯源格式。",
     archInspectorProvenance: "溯源坐标 / 存储布局",
     archL1Title: "L1 · 原生多模态摄入层",
-    archL1Desc: "基于 C++ PDFium 的文本与图表提取、零依赖图像解码与 256 维空间视觉描述子，以及面向 Python、TypeScript、JavaScript、Rust、Go、C/C++、Java 的 AST 符号分块。",
+    archL1Desc: "基于 C++ PDFium 的文本与图表提取、零依赖图像解码与 256 维空间视觉描述子，以及面向 Python、TS、JS、Rust、Go、C++ 与 Java 的 AST 符号分块。",
     archL2Title: "L2 · 实时 Porter FTS5 + fts5vocab",
     archL2Desc: "编译级 C SQLite 全文检索，结合 Porter 词干提取与 fts5vocab 实时语料词频统计，动态加权稀缺专业术语而无需离线重建索引。",
     archL3Title: "L3 · sqlite-vec IVF-Int8 向量存储",
@@ -440,7 +597,6 @@ window.KITILAB_I18N = {
     archL4Desc: "基于查询级 IDF 动态融合 BM25 与向量候选集，支持 all、text、visual、code 模态过滤，并剔除高延迟 Web 交叉编码器。",
     archL5Title: "L5 · 可插拔 256 维统一多模态编码器",
     archL5Desc: "通过 Matryoshka 投影接入本地 C++ EmbeddingGemma 2、Gemini Embedding 2 REST、Ollama 或 OpenAI 接口，实现零标注跨模态图文检索。",
-
     archMetricPdfSpeed: "PDFium 吞吐量",
     archMetricCodeAst: "代码语言支持",
     archMetricVisionLane: "离线以图搜图",
@@ -457,7 +613,7 @@ window.KITILAB_I18N = {
     archMetricCloudRest: "云端零依赖 REST",
     archMetricCompat: "兼容标准协议",
 
-    // Quickstart (#quickstart)
+    // KeyRAG Quickstart
     qsIndex: "04 / 快速上手与集成方式",
     qsTitle: "三行 Python 代码、原生 SKILL.md，或零依赖 MCP 服务。",
     qsLead: "直接在 Python 中以零服务端开销调用，为 Claude Code 与 Cursor 安装原生 SKILL.md，或一键启动 stdio 与 Streamable HTTP MCP 接口。",
@@ -472,31 +628,41 @@ window.KITILAB_I18N = {
     copyBtnLabel: "复制代码",
     copyBtnCopied: "已复制到剪贴板",
     copyBtnFailed: "复制失败，请手动选中复制",
-    qsReproTitle: "在本地复现全部基准图表",
+    qsReproTitle: "在本地复现全部基准测试",
     qsReproDesc: "克隆 KitiLab/KeyRAG 仓库，导出一次 blink-8M 模型表，即可在你的 CPU 上完整复现 BEIR SciFact、NFCorpus、10 万分块扩展与四大模态基准。",
-    qsReproCmd: "git clone https://github.com/KitiLab/KeyRAG.git && cd KeyRAG && pip install -e '.[export]'",
-    qsCopyReproAria: "复制克隆与安装命令",
+    qsCopyReproLabel: "复制复现脚本",
 
-    // Principles (#principles)
-    prIndex: "05 / 实验室工程原则",
-    prTitle: "KitiLab 构建检索与 AI 系统的四条准则。",
-    prLead: "约束我们所有研究原型与开源版本的核心系统观。",
-    pr1Title: "先实测，再决定是否增加复杂度",
-    pr1Body: "每个组件都必须在公开基准上证明精度或延迟收益。当 17 MB 的 TinyBERT 交叉编码器让 SciFact nDCG@10 从 72.60% 跌至 69.96% 并拖慢 40 倍至 399 ms 时，我们果断将其移出默认路径。",
-    pr2Title: "本地 CPU 优先，单文件可移植",
-    pr2Body: "AI 记忆应当像普通文档一样可复制分享，而非强绑定分布式集群。单个 .krag SQLite 文件即可在笔记本 CPU 上以 6.19 ms P50 检索 10 万分块，不依赖 PyTorch 或 Docker。",
-    pr3Title: "用编译级 C/C++ 内核替代臃肿运行时",
-    pr3Body: "将 PDF 版面解析、Porter 词干索引与 int8 量化向量检索下沉到 pypdfium2、SQLite FTS5 与 sqlite-vec 原生库，将完整安装体积压缩在 12 MB 左右。",
-    pr4Title: "默认输出可核验的精确溯源坐标",
-    pr4Body: "缺少出处坐标的检索结果会诱发幻觉引用。KeyRAG 为每条命中结果附带论文页码与章节、图表边界框，或源码文件与符号起止行号。",
+    // Updates Page (/updates/)
+    upHeroIndex: "01 / 实验室日志 · 发布与变更记录",
+    upHeroTitle: "KitiLab 动态与版本发布。",
+    upHeroLead: "记录 KitiLab 开源代码仓库的正式版本说明、公开基准里程碑与工程审计结果。",
+    upFilterAll: "全部",
+    upFilterReleases: "版本发布",
+    upFilterBenchmarks: "基准评测",
+    upFilterEngineering: "工程改进",
+    upFilterLabel: "按类别筛选更新",
+    upSearchLabel: "搜索更新记录",
+    upSearchPlaceholder: "按版本号、关键词或基准名称筛选...",
+    upSearchClear: "清除搜索",
+    upCountSuffix: "条记录",
+    upExpandDetails: "展开详细变更",
+    upCollapseDetails: "收起详细变更",
+    upEmptyTitle: "未找到匹配的更新记录",
+    upEmptyBody: "当前分类或关键词下没有对应的公开发布条目。",
+    upEmptyReset: "显示全部更新",
+    upErrorTitle: "更新数据暂不可用",
+    upErrorBody: "无法读取 js/updates-data.js，请点击重试。",
+    upErrorRetry: "重试",
+    upCatReleases: "版本发布",
+    upCatBenchmarks: "基准评测",
+    upCatEngineering: "工程改进",
 
-    // Footer
-    footerLicense: "KeyRAG v2.0.0 基于 MIT 许可证开源发布。",
-    footerLinksHeading: "实验室资源",
-    footerRepo: "KeyRAG 代码仓库",
-    footerRelease: "v2.0.0 正式版",
-    footerOrg: "KitiLab GitHub 组织",
-    footerEmail: "hello.kitilab@gmail.com",
+    // Shared Footer
+    footerLicense: "基于 MIT 开源许可证发布。",
+    footerPagesHeading: "站点导航",
+    footerChannelsHeading: "联系与代码",
+    footerGithubLabel: "GitHub",
+    footerGmailLabel: "hello.kitilab@gmail.com",
     footerTop: "返回顶部"
   }
 };
