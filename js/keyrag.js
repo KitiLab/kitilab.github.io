@@ -1,921 +1,828 @@
-/* KeyRAG v2.0 Dedicated Page Controller (Animated SVG Charts, Tables, Layer Inspector, Quickstart) */
+/* KeyRAG page: benchmark charts, tables, architecture inspector, quickstart. */
 (function () {
   "use strict";
 
-  const SVG_NS = "http://www.w3.org/2000/svg";
+  var D = null; // window.KEYRAG_DATA
+  function t(key) { return window.kitilabT ? window.kitilabT(key) : key; }
+  function lang() { return document.documentElement.lang === "zh-CN" ? "zh" : "en"; }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+  function fmt(n, d) { return n === null || n === undefined ? "n/a" : n.toFixed(d === undefined ? 2 : d); }
 
-  const state = {
-    chartTab: "beir",
-    beirDataset: "scifact",
-    tableTab: "beir",
-    tableFilter: "",
-    archLayer: "ingest",
-    snippetTab: "sdk",
-    chartsRevealed: false,
-    countersAnimated: false,
-    tableTimer: null
-  };
-
-  function S() { return window.KITILAB_SITE; }
-
-  function svgEl(tag, attrs, text) {
-    const el = document.createElementNS(SVG_NS, tag);
-    if (attrs) {
-      Object.keys(attrs).forEach(function (k) {
-        el.setAttribute(k, String(attrs[k]));
-      });
-    }
-    if (text !== undefined && text !== null) el.textContent = String(text);
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs || {}) el.setAttribute(k, attrs[k]);
     return el;
   }
 
-  /* Metric Counters (MOTION 2) */
-  function initCounters() {
-    const counters = Array.prototype.slice.call(document.querySelectorAll("[data-counter]"));
-    if (!counters.length) return;
-
-    function setFinal(el) {
-      const target = parseFloat(el.getAttribute("data-counter"));
-      const decimals = parseInt(el.getAttribute("data-decimals") || "0", 10);
-      const suffix = el.getAttribute("data-suffix") || "";
-      el.textContent = target.toFixed(decimals) + suffix;
-    }
-
-    if (S().prefersReducedMotion() || typeof IntersectionObserver === "undefined") {
-      counters.forEach(setFinal);
-      return;
-    }
-
-    function runCounters() {
-      if (state.countersAnimated) return;
-      state.countersAnimated = true;
-      const duration = 680;
-      const start = performance.now();
-      function tick(now) {
-        const progress = Math.min((now - start) / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        counters.forEach(function (el) {
-          const target = parseFloat(el.getAttribute("data-counter"));
-          const decimals = parseInt(el.getAttribute("data-decimals") || "0", 10);
-          const suffix = el.getAttribute("data-suffix") || "";
-          el.textContent = (target * eased).toFixed(decimals) + suffix;
-        });
-        if (progress < 1) requestAnimationFrame(tick);
-        else counters.forEach(setFinal);
+  /* ---------- shared tooltip ---------- */
+  var tooltipEl = null;
+  function tt() {
+    if (!tooltipEl) tooltipEl = document.getElementById("chart-tooltip");
+    return tooltipEl;
+  }
+  function ttShow(x, y, html) {
+    var el = tt();
+    if (!el) return;
+    el.innerHTML = html;
+    el.classList.add("is-visible");
+    var pad = 14;
+    var rect = el.getBoundingClientRect();
+    var left = Math.min(Math.max(x + pad, 8), window.innerWidth - rect.width - 8);
+    var top = y + pad;
+    if (top + rect.height > window.innerHeight - 8) top = y - rect.height - pad;
+    el.style.left = left + "px";
+    el.style.top = top + "px";
+  }
+  function ttHide() { if (tt()) tt().classList.remove("is-visible"); }
+  function ttHtml(title, rows) {
+    return '<div class="tt-title">' + title + "</div>" +
+      rows.map(function (r) {
+        return '<div class="tt-row"><span>' + esc(r[0]) + "</span><span>" + esc(r[1]) + "</span></div>";
+      }).join("");
+  }
+  function bindTooltipTargets(container, getData) {
+    container.querySelectorAll("[data-tt-i]").forEach(function (node) {
+      var data = getData(Number(node.getAttribute("data-tt-i")));
+      function show(e) {
+        var x = (e.clientX !== undefined) ? e.clientX : (e.target.getBoundingClientRect().left + e.target.getBoundingClientRect().width / 2);
+        var y = (e.clientY !== undefined) ? e.clientY : e.target.getBoundingClientRect().top;
+        ttShow(x, y, data);
       }
-      requestAnimationFrame(tick);
-    }
-
-    const host = document.querySelector(".hero-metrics");
-    if (!host) { runCounters(); return; }
-    const observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          runCounters();
-          observer.disconnect();
-        }
+      node.addEventListener("mousemove", show);
+      node.addEventListener("focus", function () {
+        var r = node.getBoundingClientRect();
+        ttShow(r.left + r.width / 2, r.top, data);
       });
-    }, { threshold: 0.25 });
-    observer.observe(host);
-  }
-
-  /* Tooltips */
-  function hideTooltip() {
-    const tip = document.getElementById("chart-tooltip");
-    if (tip) {
-      tip.hidden = true;
-      tip.innerHTML = "";
-    }
-  }
-
-  function showTooltip(html, evtOrEl) {
-    const tip = document.getElementById("chart-tooltip");
-    const stage = document.getElementById("chart-stage");
-    if (!tip || !stage) return;
-
-    tip.innerHTML = html;
-    tip.hidden = false;
-    const stageRect = stage.getBoundingClientRect();
-    let x = 24;
-    let y = 24;
-
-    if (evtOrEl && typeof evtOrEl.clientX === "number") {
-      x = evtOrEl.clientX - stageRect.left + 14;
-      y = evtOrEl.clientY - stageRect.top - 12;
-    } else if (evtOrEl && typeof evtOrEl.getBoundingClientRect === "function") {
-      const r = evtOrEl.getBoundingClientRect();
-      x = r.left - stageRect.left + r.width / 2;
-      y = r.top - stageRect.top - 10;
-    }
-
-    const maxX = Math.max(12, stageRect.width - tip.offsetWidth - 16);
-    const maxY = Math.max(12, stageRect.height - tip.offsetHeight - 16);
-    tip.style.left = Math.max(12, Math.min(x, maxX)) + "px";
-    tip.style.top = Math.max(12, Math.min(y, maxY)) + "px";
-  }
-
-  function buildTooltipHtml(title, rows, note) {
-    const esc = S().escapeHtml;
-    const dtdd = rows.map(function (r) {
-      return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>";
-    }).join("");
-    const noteHtml = note ? '<p class="tooltip-note">' + esc(note) + "</p>" : "";
-    return '<p class="tooltip-head">' + esc(title) + '</p><dl class="tooltip-grid">' + dtdd + "</dl>" + noteHtml;
-  }
-
-  function setLegend(items) {
-    const legend = document.getElementById("chart-legend");
-    if (!legend) return;
-    legend.innerHTML = items.map(function (item) {
-      return '<span class="legend-item">' + item.swatch + "<span>" + S().escapeHtml(item.label) + "</span></span>";
-    }).join("");
-  }
-
-  /* Chart 1: BEIR SciFact & NFCorpus */
-  function renderBeirChart(animate) {
-    const host = document.getElementById("svg-host");
-    if (!host || !window.KEYRAG_DATA) return;
-    const t = S().t;
-    const ds = window.KEYRAG_DATA.beir[state.beirDataset];
-    const rows = ds.systems;
-
-    setLegend([
-      { swatch: '<span class="legend-swatch legend-swatch-emerald"></span>', label: t("beirLegendKeyrag") },
-      { swatch: '<span class="legend-swatch legend-swatch-local"></span>', label: t("beirLegendLocal") },
-      { swatch: '<span class="legend-swatch legend-swatch-ref"></span>', label: t("beirLegendRef") }
-    ]);
-
-    const W = 860, padL = 252, padR = 112, padT = 26, rowH = 54;
-    const H = padT + rows.length * rowH + 40;
-    const plotW = W - padL - padR;
-
-    const svg = svgEl("svg", {
-      viewBox: "0 0 " + W + " " + H,
-      class: "bench-svg",
-      role: "img",
-      "aria-label": state.beirDataset === "scifact" ? t("beirSelectSciFact") : t("beirSelectNfCorpus")
+      node.addEventListener("blur", ttHide);
     });
+    container.addEventListener("mouseleave", ttHide);
+  }
 
-    const defs = svgEl("defs");
-    const pat = svgEl("pattern", {
-      id: "ref-hatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"
+  function animateIn(nodes, baseDelay) {
+    nodes.forEach(function (n, i) {
+      n.style.transitionDelay = ((baseDelay || 0) + i * 70) + "ms";
     });
-    pat.appendChild(svgEl("line", { x1: 0, y1: 0, x2: 0, y2: 8, stroke: "var(--chart-ref-stroke)", "stroke-width": 2.2 }));
-    defs.appendChild(pat);
-    svg.appendChild(defs);
-
-    const tickStep = ds.maxScore === 80 ? 20 : 10;
-    for (let v = 0; v <= ds.maxScore; v += tickStep) {
-      const x = padL + (v / ds.maxScore) * plotW;
-      svg.appendChild(svgEl("line", { x1: x, y1: padT - 6, x2: x, y2: padT + rows.length * rowH - 8, stroke: "var(--chart-grid)", "stroke-width": 1 }));
-      svg.appendChild(svgEl("text", { x: x, y: padT + rows.length * rowH + 12, "text-anchor": "middle", class: "svg-axis-label" }, v + "%"));
-    }
-
-    svg.appendChild(svgEl("text", { x: padL + plotW / 2, y: H - 4, "text-anchor": "middle", class: "svg-axis-label" }, t("beirAxisX")));
-
-    rows.forEach(function (sys, idx) {
-      const y = padT + idx * rowH;
-      const barW = Math.max(4, (sys.ndcg10 / ds.maxScore) * plotW);
-      const g = svgEl("g", {
-        class: "svg-interactive",
-        tabindex: "0",
-        role: "graphics-symbol",
-        "aria-label": sys.name + ", " + sys.ndcg10.toFixed(2) + "% nDCG@10, " + sys.modelSize
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        nodes.forEach(function (n) {
+          if (n._final) n._final();
+        });
       });
-
-      g.appendChild(svgEl("rect", { x: 0, y: y, width: W, height: rowH - 8, fill: "transparent" }));
-      g.appendChild(svgEl("text", { x: padL - 12, y: y + 18, "text-anchor": "end", class: sys.isKeyrag ? "svg-row-label svg-row-label-keyrag" : "svg-row-label" }, sys.name));
-      g.appendChild(svgEl("text", { x: padL - 12, y: y + 34, "text-anchor": "end", class: "svg-row-meta" }, sys.modelSize + " · " + (sys.isReference ? t("beirRefTag") : t("beirLocalTag"))));
-
-      const barAttrs = { x: padL, y: y + 6, width: barW.toFixed(1), height: 28, rx: 2, class: animate ? "svg-bar-anim" : "" };
-      if (sys.isKeyrag) barAttrs.fill = "var(--accent)";
-      else if (sys.isReference) {
-        barAttrs.fill = "url(#ref-hatch)";
-        barAttrs.stroke = "var(--chart-ref-stroke)";
-        barAttrs["stroke-width"] = 1.5;
-      } else barAttrs.fill = "var(--chart-neutral)";
-
-      const bar = svgEl("rect", barAttrs);
-      if (animate) bar.style.animationDelay = (idx * 65) + "ms";
-      g.appendChild(bar);
-
-      g.appendChild(svgEl("text", { x: padL + barW + 10, y: y + 25, class: sys.isKeyrag ? "svg-val-label svg-val-accent" : "svg-val-label" }, sys.ndcg10.toFixed(2) + "%"));
-
-      const tipRows = [
-        ["nDCG@10", sys.ndcg10.toFixed(2) + "%"],
-        [t("tooltipModel"), sys.modelSize],
-        [t("tooltipEngine"), sys.engine]
-      ];
-      if (sys.r10 !== null) tipRows.splice(1, 0, ["Recall@10", sys.r10.toFixed(2) + "%"]);
-      if (sys.mrr10 !== null) tipRows.splice(2, 0, ["MRR@10", sys.mrr10.toFixed(2) + "%"]);
-      if (sys.p50 !== null) tipRows.push([t("tooltipLatency"), sys.p50.toFixed(2) + " ms P50 / " + sys.p95.toFixed(2) + " ms P95"]);
-
-      const html = buildTooltipHtml(sys.name, tipRows, sys.isReference ? t("tooltipRefNote") : "");
-      g.addEventListener("mouseenter", function (e) { showTooltip(html, e); });
-      g.addEventListener("mousemove", function (e) { showTooltip(html, e); });
-      g.addEventListener("mouseleave", hideTooltip);
-      g.addEventListener("focus", function () { showTooltip(html, g); });
-      g.addEventListener("blur", hideTooltip);
-
-      svg.appendChild(g);
     });
+  }
 
+  /* ============================================================
+     TAB 1 · BEIR accuracy bars
+     ============================================================ */
+  var beirState = { dataset: "scifact" };
+
+  function renderBeir() {
+    var host = document.getElementById("beir-chart");
+    if (!host || !D) return;
+    var ds = D.beir[beirState.dataset];
+    if (!ds) return;
     host.innerHTML = "";
-    host.appendChild(svg);
-  }
 
-  /* Chart 2: 1k to 100k Scale Latency */
-  function renderScaleChart(animate) {
-    const host = document.getElementById("svg-host");
-    if (!host || !window.KEYRAG_DATA) return;
-    const t = S().t;
-    const pts = window.KEYRAG_DATA.scale;
+    var W = 860, H = ds.systems.length * 62 + 56;
+    var plotX = 16, plotW = W - plotX - 96;
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": t("beirAxisX") });
 
-    setLegend([
-      { swatch: '<span class="legend-line" style="background:var(--accent)"></span>', label: t("scaleLegendHybrid50") },
-      { swatch: '<span class="legend-line" style="background:transparent;border-top:2px dashed var(--chart-line-p95);height:0"></span>', label: t("scaleLegendHybrid95") },
-      { swatch: '<span class="legend-line" style="background:var(--chart-line-vec)"></span>', label: t("scaleLegendVec") },
-      { swatch: '<span class="legend-line" style="background:var(--chart-line-fts)"></span>', label: t("scaleLegendFts") }
-    ]);
-
-    const W = 860, H = 330, padL = 72, padR = 44, padT = 24, padB = 56;
-    const plotW = W - padL - padR, plotH = H - padT - padB, maxY = 10;
-
-    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "bench-svg", role: "img", "aria-label": t("chartTabScale") });
-
-    svg.appendChild(svgEl("rect", { x: padL, y: padT, width: plotW, height: plotH, fill: "var(--accent-tint)", opacity: "0.45" }));
-    svg.appendChild(svgEl("text", { x: padL + plotW - 10, y: padT + 18, "text-anchor": "end", class: "svg-val-label svg-val-accent" }, t("scaleSub10Zone")));
-
-    for (let yVal = 0; yVal <= maxY; yVal += 2) {
-      const y = padT + plotH - (yVal / maxY) * plotH;
-      svg.appendChild(svgEl("line", { x1: padL, y1: y, x2: padL + plotW, y2: y, stroke: "var(--chart-grid)", "stroke-width": 1 }));
-      svg.appendChild(svgEl("text", { x: padL - 10, y: y + 4, "text-anchor": "end", class: "svg-axis-label" }, yVal + " ms"));
+    // gridlines every 25% of max score
+    var ticks = 4;
+    for (var g = 0; g <= ticks; g++) {
+      var gx = plotX + (plotW * g) / ticks;
+      svg.appendChild(svgEl("line", {
+        x1: gx, y1: 14, x2: gx, y2: H - 26,
+        stroke: cssVar("--chart-grid"), "stroke-width": 1,
+        "stroke-dasharray": g === 0 ? "none" : "3 4"
+      }));
+      var lbl = svgEl("text", { x: gx, y: H - 8, "text-anchor": "middle", class: "chart-text" });
+      lbl.textContent = Math.round((ds.maxScore * g) / ticks) + "%";
+      svg.appendChild(lbl);
     }
 
-    const xFor = function (i) { return padL + (i / (pts.length - 1)) * plotW; };
-    const yFor = function (v) { return padT + plotH - (v / maxY) * plotH; };
+    var systems = ds.systems.slice().sort(function (a, b) { return b.ndcg10 - a.ndcg10; });
+    var tooltipData = [];
+    var bars = [];
 
-    pts.forEach(function (pt, i) {
-      const x = xFor(i);
-      svg.appendChild(svgEl("line", { x1: x, y1: padT, x2: x, y2: padT + plotH, stroke: "var(--chart-grid)", "stroke-width": 1 }));
-      svg.appendChild(svgEl("text", { x: x, y: padT + plotH + 22, "text-anchor": "middle", class: "svg-val-label" }, pt.label));
-      svg.appendChild(svgEl("text", { x: x, y: padT + plotH + 37, "text-anchor": "middle", class: "svg-axis-label" }, pt.vaultMb.toFixed(1) + " MB"));
+    systems.forEach(function (sys, i) {
+      var y = 26 + i * 62;
+      var bw = Math.max(2, (sys.ndcg10 / ds.maxScore) * plotW);
+      var fill, stroke = "none";
+      if (sys.isKeyrag) fill = cssVar("--accent");
+      else if (sys.isReference) { fill = "url(#beir-hatch)"; stroke = cssVar("--chart-axis"); }
+      else fill = cssVar("--ink-3");
+
+      var g = svgEl("g", { tabindex: "0", role: "img", "data-tt-i": i, class: "chart-bar", "aria-label": sys.name + " " + sys.ndcg10 + "% nDCG@10" });
+      g.style.transformOrigin = plotX + "px " + (y + 13) + "px";
+
+      var rect = svgEl("rect", { x: plotX, y: y, width: bw, height: 26, rx: 5, fill: fill, stroke: stroke, "stroke-width": stroke === "none" ? 0 : 1.2 });
+      if (!sys.isReference) rect.style.transformBox = "fill-box";
+      g.appendChild(rect);
+
+      var name = svgEl("text", { x: plotX + 4, y: y - 7, class: "chart-text", style: "font-weight:600; fill:" + (sys.isKeyrag ? cssVar("--accent-ink") : cssVar("--ink-2")) });
+      name.textContent = sys.name + (sys.isReference ? " · " + t("beirRefTag") : sys.isKeyrag ? " · " + t("beirLocalTag") : " · " + t("beirLocalTag"));
+      svg.appendChild(g);
+      svg.appendChild(name);
+
+      var val = svgEl("text", { x: plotX + bw + 10, y: y + 17, class: "value-label chart-text" });
+      val.setAttribute("style", "fill:" + cssVar("--ink") + "; font-weight:600;");
+      val.textContent = fmt(sys.ndcg10) + "%";
+      svg.appendChild(val);
+
+      tooltipData.push(ttHtml(sys.name, [
+        [t("tooltipEngine"), sys.engine],
+        [t("tooltipModel"), sys.modelSize],
+        ["nDCG@10", fmt(sys.ndcg10) + "%"],
+        ["R@10", sys.r10 === null ? "n/a" : fmt(sys.r10) + "%"],
+        ["R@5", sys.r5 === null ? "n/a" : fmt(sys.r5) + "%"],
+        ["MRR@10", sys.mrr10 === null ? "n/a" : fmt(sys.mrr10) + "%"],
+        [t("tooltipLatency"), sys.p50 === null ? t("tooltipRefNote") : fmt(sys.p50) + " ms P50 / " + fmt(sys.p95) + " ms P95"]
+      ]));
+
+      // reveal animation via scaleX
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        rect.style.transform = "scaleX(0.001)";
+        rect.style.transformOrigin = "left center";
+        rect.style.transition = "transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)";
+        rect._final = function () { rect.style.transform = "scaleX(1)"; };
+        bars.push(rect);
+      }
     });
 
-    svg.appendChild(svgEl("text", { x: padL + plotW / 2, y: H - 4, "text-anchor": "middle", class: "svg-axis-label" }, t("scaleAxisX")));
+    // hatch pattern for published references
+    var defs = svgEl("defs", {});
+    var pattern = svgEl("pattern", { id: "beir-hatch", width: "7", height: "7", patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+    pattern.appendChild(svgEl("rect", { width: 7, height: 7, fill: cssVar("--surface-3") }));
+    pattern.appendChild(svgEl("line", { x1: 0, y1: 0, x2: 0, y2: 7, stroke: cssVar("--chart-axis"), "stroke-width": 2, "stroke-opacity": 0.55 }));
+    defs.appendChild(pattern);
+    svg.insertBefore(defs, svg.firstChild);
 
-    const series = [
-      { key: "fts5P50", stroke: "var(--chart-line-fts)", width: 2, dash: "" },
-      { key: "vecP50", stroke: "var(--chart-line-vec)", width: 2, dash: "" },
-      { key: "hybridP95", stroke: "var(--chart-line-p95)", width: 2, dash: "5 4" },
-      { key: "hybridP50", stroke: "var(--accent)", width: 3, dash: "" }
+    host.appendChild(svg);
+    animateIn(bars, 0);
+    bindTooltipTargets(host, function (i) { return tooltipData[i]; });
+  }
+
+  /* ============================================================
+     TAB 2 · Scale latency lines
+     ============================================================ */
+  function renderScale() {
+    var host = document.getElementById("scale-chart");
+    if (!host || !D) return;
+    host.innerHTML = "";
+
+    var W = 860, H = 420;
+    var m = { top: 20, right: 24, bottom: 46, left: 52 };
+    var plotW = W - m.left - m.right, plotH = H - m.top - m.bottom;
+    var yMax = 12;
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": t("scaleAxisX") });
+
+    // sub-10ms zone
+    var zoneY = m.top + plotH * (1 - 10 / yMax);
+    var zone = svgEl("rect", { x: m.left, y: zoneY, width: plotW, height: plotH - (zoneY - m.top), fill: cssVar("--accent"), "fill-opacity": 0.05, rx: 6 });
+    svg.appendChild(zone);
+    var zoneLine = svgEl("line", { x1: m.left, y1: zoneY, x2: m.left + plotW, y2: zoneY, stroke: cssVar("--accent"), "stroke-width": 1, "stroke-dasharray": "5 5", "stroke-opacity": 0.6 });
+    svg.appendChild(zoneLine);
+    var zoneLbl = svgEl("text", { x: m.left + plotW - 8, y: zoneY - 8, "text-anchor": "end", class: "chart-text", style: "fill:" + cssVar("--accent-ink") });
+    zoneLbl.textContent = t("scaleSub10Zone");
+    svg.appendChild(zoneLbl);
+
+    // y grid
+    for (var v = 0; v <= yMax; v += 2) {
+      var gy = m.top + plotH * (1 - v / yMax);
+      svg.appendChild(svgEl("line", { x1: m.left, y1: gy, x2: m.left + plotW, y2: gy, stroke: cssVar("--chart-grid"), "stroke-width": 1, "stroke-dasharray": v === 0 ? "none" : "3 4" }));
+      var yl = svgEl("text", { x: m.left - 10, y: gy + 4, "text-anchor": "end", class: "chart-text" });
+      yl.textContent = v + " ms";
+      svg.appendChild(yl);
+    }
+
+    // x positions (categorical)
+    var pts = D.scale;
+    var xAt = function (i) { return m.left + (plotW * i) / (pts.length - 1); };
+    pts.forEach(function (p, i) {
+      var xl = svgEl("text", { x: xAt(i), y: H - 14, "text-anchor": "middle", class: "chart-text" });
+      xl.textContent = p.label + (i === pts.length - 1 ? "" : "");
+      svg.appendChild(xl);
+      var sub = svgEl("text", { x: xAt(i), y: H - 0, "text-anchor": "middle", class: "chart-text", style: "font-size:9.5px" });
+      sub.textContent = p.buckets + " bucket" + (p.buckets > 1 ? "s" : "");
+      svg.appendChild(sub);
+    });
+    var xTitle = svgEl("text", { x: m.left + plotW / 2, y: H + 14, "text-anchor": "middle", class: "chart-text axis-title" });
+    xTitle.textContent = t("scaleAxisX");
+    svg.appendChild(xTitle);
+
+    var series = [
+      { key: "fts5P50", label: t("scaleLegendFts"), color: cssVar("--ink-3"), dash: null, width: 2 },
+      { key: "vecP50", label: t("scaleLegendVec"), color: cssVar("--chart-axis"), dash: "2 5", width: 2 },
+      { key: "hybridP50", label: t("scaleLegendHybrid50"), color: cssVar("--accent"), dash: null, width: 2.8 },
+      { key: "hybridP95", label: t("scaleLegendHybrid95"), color: cssVar("--accent"), dash: "6 6", width: 2 }
     ];
 
-    series.forEach(function (s) {
-      const d = pts.map(function (pt, i) {
-        return (i === 0 ? "M" : "L") + xFor(i).toFixed(1) + " " + yFor(pt[s.key]).toFixed(1);
+    var yAt = function (v) { return m.top + plotH * (1 - v / yMax); };
+    var tooltipData = [];
+    var nodes = [];
+
+    series.forEach(function (s, si) {
+      var pathData = pts.map(function (p, i) {
+        return (i === 0 ? "M" : "L") + xAt(i).toFixed(1) + " " + yAt(p[s.key]).toFixed(1);
       }).join(" ");
-      const attrs = { d: d, fill: "none", stroke: s.stroke, "stroke-width": s.width, "stroke-linecap": "round", "stroke-linejoin": "round" };
-      if (s.dash) attrs["stroke-dasharray"] = s.dash;
-      else if (animate) {
-        attrs["stroke-dasharray"] = "1000";
-        attrs.class = "svg-line-anim";
+      var path = svgEl("path", { d: pathData, class: "chart-line", stroke: s.color, "stroke-dasharray": s.dash || "none" });
+      svg.appendChild(path);
+
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !s.dash) {
+        var len = path.getTotalLength ? path.getTotalLength() : 0;
+        path.style.strokeDasharray = len;
+        path.style.strokeDashoffset = len;
+        path.style.transition = "stroke-dashoffset 1.3s cubic-bezier(0.22, 1, 0.36, 1) " + si * 140 + "ms";
+        path._final = function () { path.style.strokeDashoffset = "0"; setTimeout(function () { path.style.strokeDasharray = s.dash || "none"; }, 1400); };
+        nodes.push(path);
       }
-      svg.appendChild(svgEl("path", attrs));
-    });
 
-    pts.forEach(function (pt, i) {
-      const x = xFor(i);
-      const yHybrid = yFor(pt.hybridP50);
-      const g = svgEl("g", {
-        class: "svg-interactive",
-        tabindex: "0",
-        role: "graphics-symbol",
-        "aria-label": pt.chunks.toLocaleString() + " chunks: Hybrid " + pt.hybridP50.toFixed(2) + " ms P50, " + pt.hybridP95.toFixed(2) + " ms P95"
+      pts.forEach(function (p, i) {
+        var idx = tooltipData.length;
+        var g = svgEl("g", { tabindex: "0", role: "img", "data-tt-i": idx, class: "chart-node", "aria-label": s.label + " " + p.label + " " + p[s.key] + " ms" });
+        g.appendChild(svgEl("circle", { cx: xAt(i), cy: yAt(p[s.key]), r: 4.5, fill: s.color, stroke: cssVar("--surface"), "stroke-width": 2 }));
+        svg.appendChild(g);
+        tooltipData.push(ttHtml(s.label + " · " + p.label + " chunks", [
+          [s.label, fmt(p[s.key]) + " ms"],
+          [t("tooltipBuckets"), p.buckets],
+          [t("tooltipLatency"), "Hybrid " + fmt(p.hybridP50) + " / " + fmt(p.hybridP95) + " ms"],
+          [t("tooltipVault"), fmt(p.vaultMb, 1) + " MB"]
+        ]));
       });
-
-      g.appendChild(svgEl("circle", { cx: x, cy: yFor(pt.fts5P50), r: 4, fill: "var(--chart-line-fts)" }));
-      g.appendChild(svgEl("circle", { cx: x, cy: yFor(pt.vecP50), r: 4, fill: "var(--chart-line-vec)" }));
-      g.appendChild(svgEl("circle", { cx: x, cy: yFor(pt.hybridP95), r: 4, fill: "var(--chart-line-p95)" }));
-      g.appendChild(svgEl("circle", { cx: x, cy: yHybrid, r: 6, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 }));
-      g.appendChild(svgEl("text", { x: x, y: yHybrid - 13, "text-anchor": i === pts.length - 1 ? "end" : "middle", class: "svg-val-label svg-val-accent" }, pt.hybridP50.toFixed(2) + " ms"));
-
-      const html = buildTooltipHtml(
-        pt.chunks.toLocaleString() + " chunks (.krag)",
-        [
-          [t("scaleLegendHybrid50"), pt.hybridP50.toFixed(2) + " ms"],
-          [t("scaleLegendHybrid95"), pt.hybridP95.toFixed(2) + " ms"],
-          [t("scaleLegendVec"), pt.vecP50.toFixed(2) + " ms"],
-          [t("scaleLegendFts"), pt.fts5P50.toFixed(2) + " ms"],
-          [t("tooltipBuckets"), String(pt.buckets)],
-          [t("tooltipVault"), pt.vaultMb.toFixed(1) + " MB"]
-        ],
-        ""
-      );
-      g.addEventListener("mouseenter", function (e) { showTooltip(html, e); });
-      g.addEventListener("mousemove", function (e) { showTooltip(html, e); });
-      g.addEventListener("mouseleave", hideTooltip);
-      g.addEventListener("focus", function () { showTooltip(html, g); });
-      g.addEventListener("blur", hideTooltip);
-      svg.appendChild(g);
     });
 
-    host.innerHTML = "";
     host.appendChild(svg);
+    animateIn(nodes, 150);
+    bindTooltipTargets(host, function (i) { return tooltipData[i]; });
   }
 
-  /* Chart 3: Install Footprint (Log Scale MB) */
-  function renderFootprintChart(animate) {
-    const host = document.getElementById("svg-host");
-    if (!host || !window.KEYRAG_DATA) return;
-    const t = S().t;
-    const rows = window.KEYRAG_DATA.footprint;
-
-    setLegend([
-      { swatch: '<span class="legend-swatch legend-swatch-emerald"></span>', label: "KeyRAG v2.0 (12 MB)" },
-      { swatch: '<span class="legend-swatch legend-swatch-local"></span>', label: t("fpAxisX") }
-    ]);
-
-    const W = 860, padL = 290, padR = 132, padT = 26, rowH = 58;
-    const H = padT + rows.length * rowH + 46;
-    const plotW = W - padL - padR;
-    const minLog = Math.log10(1), maxLog = Math.log10(4000);
-    const xForMb = function (mb) { return padL + ((Math.log10(mb) - minLog) / (maxLog - minLog)) * plotW; };
-
-    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "bench-svg", role: "img", "aria-label": t("chartTabFootprint") });
-
-    [10, 100, 1000, 3200].forEach(function (tick) {
-      const x = xForMb(tick);
-      svg.appendChild(svgEl("line", { x1: x, y1: padT - 6, x2: x, y2: padT + rows.length * rowH - 8, stroke: "var(--chart-grid)", "stroke-width": 1 }));
-      const lbl = tick >= 1000 ? (tick / 1000).toFixed(tick === 3200 ? 1 : 0) + " GB" : tick + " MB";
-      svg.appendChild(svgEl("text", { x: x, y: padT + rows.length * rowH + 14, "text-anchor": "middle", class: "svg-axis-label" }, lbl));
-    });
-
-    svg.appendChild(svgEl("text", { x: padL + plotW / 2, y: H - 6, "text-anchor": "middle", class: "svg-axis-label" }, t("fpAxisX")));
-
-    rows.forEach(function (item, idx) {
-      const y = padT + idx * rowH;
-      const barW = Math.max(8, xForMb(item.mb) - padL);
-      const g = svgEl("g", { class: "svg-interactive", tabindex: "0", role: "graphics-symbol", "aria-label": item.name + ": " + item.displaySize + " (" + item.ratio + ")" });
-
-      g.appendChild(svgEl("rect", { x: 0, y: y, width: W, height: rowH - 8, fill: "transparent" }));
-      g.appendChild(svgEl("text", { x: padL - 12, y: y + 25, "text-anchor": "end", class: item.isKeyrag ? "svg-row-label svg-row-label-keyrag" : "svg-row-label" }, item.name));
-
-      const bar = svgEl("rect", {
-        x: padL, y: y + 8, width: barW.toFixed(1), height: 28, rx: 2,
-        fill: item.isKeyrag ? "var(--accent)" : "var(--chart-neutral)",
-        class: animate ? "svg-bar-anim" : ""
-      });
-      if (animate) bar.style.animationDelay = (idx * 75) + "ms";
-      g.appendChild(bar);
-
-      g.appendChild(svgEl("text", { x: padL + barW + 10, y: y + 26, class: item.isKeyrag ? "svg-val-label svg-val-accent" : "svg-val-label" }, item.displaySize + " (" + item.ratio + ")"));
-
-      const html = buildTooltipHtml(item.name, [[t("thVaultSize"), item.displaySize], [t("tooltipRatio"), item.ratio]], t(item.detailKey));
-      g.addEventListener("mouseenter", function (e) { showTooltip(html, e); });
-      g.addEventListener("mousemove", function (e) { showTooltip(html, e); });
-      g.addEventListener("mouseleave", hideTooltip);
-      g.addEventListener("focus", function () { showTooltip(html, g); });
-      g.addEventListener("blur", hideTooltip);
-      svg.appendChild(g);
-    });
-
+  /* ============================================================
+     TAB 3 · Install footprint (log scale)
+     ============================================================ */
+  function renderFootprint() {
+    var host = document.getElementById("footprint-chart");
+    if (!host || !D) return;
     host.innerHTML = "";
-    host.appendChild(svg);
-  }
 
-  /* Chart 4: 4-Domain Multimodal Proof */
-  function renderMultidomainChart(animate) {
-    const host = document.getElementById("svg-host");
-    if (!host || !window.KEYRAG_DATA) return;
-    const t = S().t;
-    const rows = window.KEYRAG_DATA.multidomain;
+    var items = D.footprint;
+    var W = 860, H = items.length * 74 + 62;
+    var m = { top: 18, right: 150, bottom: 44, left: 18 };
+    var plotW = W - m.left - m.right;
+    var lo = Math.log10(10), hi = Math.log10(4000);
+    var xOf = function (mb) { return m.left + ((Math.log10(mb) - lo) / (hi - lo)) * plotW; };
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": t("fpAxisX") });
 
-    setLegend([
-      { swatch: '<span class="legend-swatch legend-swatch-emerald"></span>', label: t("thPrimary") },
-      { swatch: '<span class="legend-swatch legend-swatch-local"></span>', label: t("thSecondary") }
-    ]);
-
-    const W = 860, padL = 240, padR = 165, padT = 22, rowH = 68;
-    const H = padT + rows.length * rowH + 40;
-    const plotW = W - padL - padR;
-
-    const svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "bench-svg", role: "img", "aria-label": t("chartTabMultidomain") });
-
-    [0, 25, 50, 75, 100].forEach(function (v) {
-      const x = padL + (v / 100) * plotW;
-      svg.appendChild(svgEl("line", { x1: x, y1: padT - 4, x2: x, y2: padT + rows.length * rowH - 10, stroke: "var(--chart-grid)", "stroke-width": 1 }));
-      svg.appendChild(svgEl("text", { x: x, y: padT + rows.length * rowH + 12, "text-anchor": "middle", class: "svg-axis-label" }, v + "%"));
+    [10, 100, 1000].forEach(function (mb) {
+      var gx = xOf(mb);
+      svg.appendChild(svgEl("line", { x1: gx, y1: m.top, x2: gx, y2: H - m.bottom, stroke: cssVar("--chart-grid"), "stroke-width": 1, "stroke-dasharray": "3 4" }));
+      var lbl = svgEl("text", { x: gx, y: H - m.bottom + 22, "text-anchor": "middle", class: "chart-text" });
+      lbl.textContent = mb >= 1000 ? (mb / 1000) + " GB" : mb + " MB";
+      svg.appendChild(lbl);
     });
+    var xTitle = svgEl("text", { x: m.left + plotW / 2, y: H - m.bottom + 40, "text-anchor": "middle", class: "chart-text axis-title" });
+    xTitle.textContent = t("fpAxisX");
+    svg.appendChild(xTitle);
 
-    svg.appendChild(svgEl("text", { x: padL + plotW / 2, y: H - 4, "text-anchor": "middle", class: "svg-axis-label" }, t("mdChartCaption")));
+    var tooltipData = [];
+    var bars = [];
 
-    rows.forEach(function (item, idx) {
-      const y = padT + idx * rowH;
-      const wPrimary = (item.primaryScore / 100) * plotW;
-      const wSecondary = (item.secondaryScore / 100) * plotW;
+    items.forEach(function (item, i) {
+      var y = m.top + 14 + i * 74;
+      var x0 = m.left, x1 = xOf(item.mb);
+      var bw = Math.max(3, x1 - x0);
+      var fill = item.isKeyrag ? cssVar("--accent") : cssVar("--ink-3");
+      var op = item.isKeyrag ? "1" : "0.55";
 
-      const g = svgEl("g", {
-        class: "svg-interactive", tabindex: "0", role: "graphics-symbol",
-        "aria-label": t(item.domainKey) + ": " + item.primaryScore.toFixed(2) + "% " + item.primaryMetricLabel + ", " + item.p50.toFixed(2) + " ms P50"
-      });
-
-      g.appendChild(svgEl("rect", { x: 0, y: y, width: W, height: rowH - 8, fill: "transparent" }));
-      g.appendChild(svgEl("text", { x: padL - 12, y: y + 20, "text-anchor": "end", class: "svg-row-label svg-row-label-keyrag" }, t(item.domainKey)));
-      g.appendChild(svgEl("text", { x: padL - 12, y: y + 36, "text-anchor": "end", class: "svg-row-meta" }, item.p50.toFixed(2) + " ms P50"));
-
-      const b1 = svgEl("rect", { x: padL, y: y + 6, width: wPrimary.toFixed(1), height: 17, rx: 2, fill: "var(--accent)", class: animate ? "svg-bar-anim" : "" });
-      if (animate) b1.style.animationDelay = (idx * 70) + "ms";
-      g.appendChild(b1);
-
-      const b2 = svgEl("rect", { x: padL, y: y + 27, width: wSecondary.toFixed(1), height: 12, rx: 2, fill: "var(--chart-neutral)", class: animate ? "svg-bar-anim" : "" });
-      if (animate) b2.style.animationDelay = (idx * 70 + 60) + "ms";
-      g.appendChild(b2);
-
-      g.appendChild(svgEl("text", { x: padL + plotW + 12, y: y + 19, class: "svg-val-label svg-val-accent" }, item.primaryScore.toFixed(2) + "% " + item.primaryMetricLabel));
-      g.appendChild(svgEl("text", { x: padL + plotW + 12, y: y + 36, class: "svg-row-meta" }, item.secondaryScore.toFixed(2) + "% " + item.secondaryMetricLabel));
-
-      const html = buildTooltipHtml(
-        t(item.domainKey),
-        [
-          [item.primaryMetricLabel, item.primaryScore.toFixed(2) + "%"],
-          [item.secondaryMetricLabel, item.secondaryScore.toFixed(2) + "%"],
-          [item.extraMetricLabel, item.extraScore.toFixed(2) + "%"],
-          [t("thP50"), item.p50.toFixed(2) + " ms"],
-          [t("tooltipDataset"), t(item.datasetKey)]
-        ],
-        t(item.noteKey)
-      );
-      g.addEventListener("mouseenter", function (e) { showTooltip(html, e); });
-      g.addEventListener("mousemove", function (e) { showTooltip(html, e); });
-      g.addEventListener("mouseleave", hideTooltip);
-      g.addEventListener("focus", function () { showTooltip(html, g); });
-      g.addEventListener("blur", hideTooltip);
+      var g = svgEl("g", { tabindex: "0", role: "img", "data-tt-i": i, class: "chart-bar", "aria-label": item.name + " " + item.displaySize });
+      var rect = svgEl("rect", { x: x0, y: y, width: bw, height: 30, rx: 6, fill: fill, "fill-opacity": op });
+      g.appendChild(rect);
       svg.appendChild(g);
+
+      var name = svgEl("text", { x: x0 + 4, y: y - 7, class: "chart-text", style: "font-weight:600; fill:" + (item.isKeyrag ? cssVar("--accent-ink") : cssVar("--ink-2")) });
+      name.textContent = item.name;
+      svg.appendChild(name);
+
+      var val = svgEl("text", { x: x1 + 10, y: y + 20, class: "chart-text", style: "fill:" + cssVar("--ink") + "; font-weight:600; font-size:12.5px" });
+      val.textContent = item.displaySize + " · " + item.ratio;
+      svg.appendChild(val);
+
+      tooltipData.push(ttHtml(item.name, [
+        [t("tooltipModel"), item.displaySize],
+        [t("tooltipRatio"), item.ratio],
+        [t("tooltipModel"), t(item.detailKey)]
+      ].filter(function (r) { return r[1]; })));
+
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        rect.style.transform = "scaleX(0.001)";
+        rect.style.transformOrigin = "left center";
+        rect.style.transformBox = "fill-box";
+        rect.style.transition = "transform 0.9s cubic-bezier(0.22, 1, 0.36, 1)";
+        rect._final = function () { rect.style.transform = "scaleX(1)"; };
+        bars.push(rect);
+      }
     });
 
-    host.innerHTML = "";
     host.appendChild(svg);
+    animateIn(bars, 100);
+    bindTooltipTargets(host, function (i) { return tooltipData[i]; });
   }
 
-  function renderActiveChart(animate) {
-    hideTooltip();
-    const shouldAnimate = animate && !S().prefersReducedMotion();
+  /* ============================================================
+     TAB 4 · 4-domain multimodal proof
+     ============================================================ */
+  function renderMultidomain() {
+    var host = document.getElementById("multidomain-chart");
+    if (!host || !D) return;
+    host.innerHTML = "";
 
-    // ONLY show SciFact | NFCorpus sub-toggle and honest ablation callout on Tab 1 (beir)
-    const segGroup = document.getElementById("beir-dataset-toggle");
-    const ablation = document.getElementById("ablation-note");
-    const stage = document.getElementById("chart-stage");
+    var items = D.multidomain;
+    var W = 860, H = 420;
+    var m = { top: 30, right: 16, bottom: 74, left: 46 };
+    var plotW = W - m.left - m.right, plotH = H - m.top - m.bottom;
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": t("mdChartCaption") });
 
-    if (segGroup) segGroup.hidden = state.chartTab !== "beir";
-    if (ablation) ablation.hidden = state.chartTab !== "beir";
-    if (stage) stage.setAttribute("aria-labelledby", "tab-" + state.chartTab);
-
-    if (state.chartTab === "beir") renderBeirChart(shouldAnimate);
-    else if (state.chartTab === "scale") renderScaleChart(shouldAnimate);
-    else if (state.chartTab === "footprint") renderFootprintChart(shouldAnimate);
-    else renderMultidomainChart(shouldAnimate);
-  }
-
-  function initCharts() {
-    const tablist = document.getElementById("chart-tablist");
-    const tabs = tablist ? tablist.querySelectorAll(".chart-tab") : [];
-
-    function selectChartTab(btn) {
-      const next = btn.getAttribute("data-chart");
-      if (!next) return;
-      state.chartTab = next;
-      tabs.forEach(function (tb) {
-        const active = tb === btn;
-        tb.classList.toggle("is-active", active);
-        tb.setAttribute("aria-selected", String(active));
-      });
-      renderActiveChart(true);
+    for (var v = 0; v <= 100; v += 25) {
+      var gy = m.top + plotH * (1 - v / 100);
+      svg.appendChild(svgEl("line", { x1: m.left, y1: gy, x2: m.left + plotW, y2: gy, stroke: cssVar("--chart-grid"), "stroke-width": 1, "stroke-dasharray": v === 0 ? "none" : "3 4" }));
+      var yl = svgEl("text", { x: m.left - 10, y: gy + 4, "text-anchor": "end", class: "chart-text" });
+      yl.textContent = v + "%";
+      svg.appendChild(yl);
     }
 
-    tabs.forEach(function (btn) { btn.addEventListener("click", function () { selectChartTab(btn); }); });
-    S().wireTablistKeyboard(tablist, ".chart-tab", selectChartTab);
+    var tooltipData = [];
+    var bars = [];
+    var groupW = plotW / items.length;
+    var barW = 30;
 
-    document.querySelectorAll(".seg-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const ds = btn.getAttribute("data-beir");
-        if (!ds || ds === state.beirDataset) return;
-        state.beirDataset = ds;
-        document.querySelectorAll(".seg-btn").forEach(function (b) {
-          const active = b === btn;
-          b.classList.toggle("is-active", active);
-          b.setAttribute("aria-pressed", String(active));
-        });
-        renderActiveChart(true);
-      });
-    });
-
-    const benchSection = document.getElementById("benchmarks");
-    if (benchSection && typeof IntersectionObserver !== "undefined" && !S().prefersReducedMotion()) {
-      const observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting && !state.chartsRevealed) {
-            state.chartsRevealed = true;
-            renderActiveChart(true);
-            observer.disconnect();
-          }
-        });
-      }, { threshold: 0.15 });
-      observer.observe(benchSection);
-    }
-
-    renderActiveChart(false);
-  }
-
-  /* Filterable Benchmark Tables */
-  function buildTableData() {
-    if (!window.KEYRAG_DATA) return null;
-    const t = S().t;
-
-    if (state.tableTab === "beir") {
-      const headers = [
-        { label: t("thDataset"), num: false },
-        { label: t("thSystem"), num: false },
-        { label: t("thOrigin"), num: false },
-        { label: t("thModelSize"), num: true },
-        { label: t("thNdcg10"), num: true },
-        { label: t("thRecall10"), num: true },
-        { label: t("thMrr10"), num: true },
-        { label: t("thLatency"), num: true }
+    items.forEach(function (dom, i) {
+      var cx = m.left + groupW * i + groupW / 2;
+      var hDiff = Math.abs((dom.primaryScore - dom.secondaryScore) / 100) * plotH;
+      var stagger = hDiff < 14; // value labels would collide when bar tops are close
+      var vals = [
+        { v: dom.primaryScore, color: cssVar("--accent"), label: dom.primaryMetricLabel },
+        { v: dom.secondaryScore, color: cssVar("--ink-3"), label: dom.secondaryMetricLabel }
       ];
-      const rows = [];
-      ["scifact", "nfcorpus"].forEach(function (key) {
-        const dsLabel = key === "scifact" ? "BEIR SciFact" : "BEIR NFCorpus";
-        window.KEYRAG_DATA.beir[key].systems.forEach(function (s) {
-          rows.push({
-            isKeyrag: s.isKeyrag,
-            cells: [
-              { text: dsLabel, num: false },
-              { text: s.name, num: false },
-              { text: s.isReference ? t("originRef") : t("originLocal"), num: false, badge: !s.isReference ? "local" : "ref" },
-              { text: s.modelSize, num: true },
-              { text: s.ndcg10.toFixed(2) + "%", num: true },
-              { text: s.r10 !== null ? s.r10.toFixed(2) + "%" : "N/A", num: true },
-              { text: s.mrr10 !== null ? s.mrr10.toFixed(2) + "%" : "N/A", num: true },
-              { text: s.p50 !== null ? s.p50.toFixed(2) + " / " + s.p95.toFixed(2) + " ms" : "Ref", num: true }
-            ]
-          });
+      vals.forEach(function (s, si) {
+        var bh = (s.v / 100) * plotH;
+        var x = cx + (si === 0 ? -barW - 5 : 5);
+        var y = m.top + plotH - bh;
+        var idx = tooltipData.length;
+        var rect = svgEl("rect", { x: x, y: y, width: barW, height: Math.max(2, bh), rx: 5, fill: s.color, "fill-opacity": si === 0 ? 1 : 0.55, tabindex: "0", role: "img", "data-tt-i": idx, class: "chart-bar", "aria-label": dom.primaryMetricLabel + " " + s.v + "%" });
+        svg.appendChild(rect);
+
+        var vlY = y - 7 - (stagger && si === 1 ? 16 : 0);
+        var vl = svgEl("text", { x: x + barW / 2, y: vlY, "text-anchor": "middle", class: "chart-text", style: "fill:" + cssVar("--ink") + "; font-weight:600; font-size:11.5px" });
+        vl.textContent = fmt(s.v, si === 0 ? 2 : 2) + "%";
+        svg.appendChild(vl);
+
+        tooltipData.push(ttHtml(t(dom.domainKey), [
+          [t("tooltipDataset"), t(dom.datasetKey)],
+          [dom.primaryMetricLabel, fmt(dom.primaryScore) + "%"],
+          [dom.secondaryMetricLabel, fmt(dom.secondaryScore) + "%"],
+          [dom.extraMetricLabel, fmt(dom.extraScore) + "%"],
+          [t("tooltipLatency"), fmt(dom.p50) + " ms P50"]
+        ]));
+
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          rect.style.transform = "scaleY(0.001)";
+          rect.style.transformOrigin = "center bottom";
+          rect.style.transformBox = "fill-box";
+          rect.style.transition = "transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)";
+          rect._final = function () { rect.style.transform = "scaleY(1)"; };
+          bars.push(rect);
+        }
+      });
+
+      var dl = svgEl("text", { x: cx, y: m.top + plotH + 24, "text-anchor": "middle", class: "chart-text", style: "font-weight:600; fill:" + cssVar("--ink-2") + "; font-size:12px" });
+      dl.textContent = t(dom.domainKey);
+      svg.appendChild(dl);
+      var pl = svgEl("text", { x: cx, y: m.top + plotH + 42, "text-anchor": "middle", class: "chart-text", style: "fill:" + cssVar("--accent-ink") });
+      pl.textContent = fmt(dom.p50) + " ms P50";
+      svg.appendChild(pl);
+      var noteLines = wrapText(t(dom.noteKey), 40);
+      noteLines.forEach(function (line, li) {
+        var nl = svgEl("text", { x: cx, y: m.top + plotH + 58 + li * 11, "text-anchor": "middle", class: "chart-text", style: "font-size:9.5px" });
+        nl.textContent = line;
+        svg.appendChild(nl);
+      });
+    });
+
+    host.appendChild(svg);
+    animateIn(bars, 100);
+    bindTooltipTargets(host, function (i) { return tooltipData[i]; });
+  }
+
+  function wrapText(text, maxChars) {
+    var words = String(text).split(" ");
+    var lines = [], line = "";
+    words.forEach(function (w) {
+      if ((line + " " + w).trim().length > maxChars) { lines.push(line.trim()); line = w; }
+      else line += " " + w;
+    });
+    if (line.trim()) lines.push(line.trim());
+    return lines.slice(0, 2);
+  }
+
+  /* ============================================================
+     Chart tabs + BEIR sub-toggle
+     ============================================================ */
+  var chartRenderers = { beir: renderBeir, scale: renderScale, footprint: renderFootprint, multidomain: renderMultidomain };
+  var activeChartTab = "beir";
+
+  function renderActiveChart() {
+    if (chartRenderers[activeChartTab]) chartRenderers[activeChartTab]();
+  }
+
+  function initChartTabs() {
+    var tabs = document.querySelectorAll("[data-chart-tab]");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var key = tab.getAttribute("data-chart-tab");
+        activeChartTab = key;
+        tabs.forEach(function (other) {
+          var active = other === tab;
+          other.classList.toggle("is-active", active);
+          other.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        // CRITICAL: the SciFact/NFCorpus sub-toggle lives only in the BEIR view.
+        document.querySelectorAll(".chart-body > [role=tabpanel]").forEach(function (panel) {
+          panel.hidden = panel.id !== "chart-view-" + key;
+        });
+        renderActiveChart();
+      });
+    });
+
+    document.querySelectorAll("#beir-subtoggle button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        beirState.dataset = btn.getAttribute("data-beir");
+        document.querySelectorAll("#beir-subtoggle button").forEach(function (other) {
+          var active = other === btn;
+          other.classList.toggle("is-active", active);
+          other.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        if (activeChartTab === "beir") renderBeir();
+      });
+    });
+  }
+
+  function initChartReveal() {
+    var panel = document.querySelector(".chart-panel");
+    if (!panel) return;
+    var rendered = false;
+    function first() { if (!rendered) { rendered = true; renderActiveChart(); } }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { first(); io.disconnect(); } });
+      }, { threshold: 0.15 });
+      io.observe(panel);
+    } else first();
+    setTimeout(first, 2500); // fallback if observer misses
+  }
+
+  /* ============================================================
+     Benchmark tables with search filter
+     ============================================================ */
+  var tableState = { tab: "beir", query: "" };
+
+  function tableData() {
+    var beirRows = [];
+    ["scifact", "nfcorpus"].forEach(function (dsId) {
+      var ds = D.beir[dsId];
+      ds.systems.forEach(function (sys) {
+        beirRows.push({
+          dataset: dsId === "scifact" ? "SciFact" : "NFCorpus",
+          system: sys.name,
+          origin: sys.isReference ? t("originRef") : t("originLocal"),
+          isRef: sys.isReference,
+          isKeyrag: sys.isKeyrag,
+          model: sys.modelSize,
+          cells: [fmt(sys.ndcg10) + "%", sys.r10 === null ? "n/a" : fmt(sys.r10) + "%", sys.mrr10 === null ? "n/a" : fmt(sys.mrr10) + "%", sys.p50 === null ? "n/a" : fmt(sys.p50) + " / " + fmt(sys.p95) + " ms"]
         });
       });
-      return { headers: headers, rows: rows };
-    }
+    });
 
-    if (state.tableTab === "scale") {
-      return {
-        headers: [
-          { label: t("thScale"), num: false },
-          { label: t("thBuckets"), num: true },
-          { label: t("thFts5"), num: true },
-          { label: t("thVec"), num: true },
-          { label: t("thHybrid50"), num: true },
-          { label: t("thHybrid95"), num: true },
-          { label: t("thVaultSize"), num: true }
-        ],
-        rows: window.KEYRAG_DATA.scale.map(function (pt) {
-          return {
-            isKeyrag: pt.chunks === 100000,
-            cells: [
-              { text: pt.chunks.toLocaleString() + " chunks", num: false },
-              { text: String(pt.buckets), num: true },
-              { text: pt.fts5P50.toFixed(2) + " ms", num: true },
-              { text: pt.vecP50.toFixed(2) + " ms", num: true },
-              { text: pt.hybridP50.toFixed(2) + " ms", num: true },
-              { text: pt.hybridP95.toFixed(2) + " ms", num: true },
-              { text: pt.vaultMb.toFixed(1) + " MB", num: true }
-            ]
-          };
-        })
-      };
-    }
+    var scaleRows = D.scale.map(function (p) {
+      return { dataset: p.label, system: "KeyRAG Hybrid", origin: t("originLocal"), isRef: false, isKeyrag: true, model: fmt(p.vaultMb, 1) + " MB", cells: [p.buckets, fmt(p.fts5P50) + " ms", fmt(p.vecP50) + " ms", fmt(p.hybridP50) + " ms", fmt(p.hybridP95) + " ms"] };
+    });
 
-    if (state.tableTab === "multidomain") {
-      return {
-        headers: [
-          { label: t("thDomain"), num: false },
-          { label: t("tooltipDataset"), num: false },
-          { label: t("thPrimary"), num: true },
-          { label: t("thSecondary"), num: true },
-          { label: t("thExtra"), num: true },
-          { label: t("thP50"), num: true }
-        ],
-        rows: window.KEYRAG_DATA.multidomain.map(function (m) {
-          return {
-            isKeyrag: false,
-            cells: [
-              { text: t(m.domainKey), num: false },
-              { text: t(m.datasetKey), num: false },
-              { text: m.primaryScore.toFixed(2) + "% (" + m.primaryMetricLabel + ")", num: true },
-              { text: m.secondaryScore.toFixed(2) + "% (" + m.secondaryMetricLabel + ")", num: true },
-              { text: m.extraScore.toFixed(2) + "% (" + m.extraMetricLabel + ")", num: true },
-              { text: m.p50.toFixed(2) + " ms", num: true }
-            ]
-          };
-        })
-      };
-    }
+    var mdRows = D.multidomain.map(function (dom) {
+      return { dataset: t(dom.domainKey), system: t(dom.datasetKey), origin: t("originLocal"), isRef: false, isKeyrag: true, model: dom.primaryMetricLabel, cells: [fmt(dom.primaryScore) + "%", fmt(dom.secondaryScore) + "%", fmt(dom.extraScore) + "%", fmt(dom.p50) + " ms"] };
+    });
+
+    var pdfRows = D.pdfSpeed.map(function (p) {
+      return { dataset: p.paper, system: "C++ PDFium", origin: t("originLocal"), isRef: false, isKeyrag: true, model: p.pages + " pages", cells: [t(p.layoutKey), fmt(p.parseMs, 1) + " ms", fmt(p.pagesPerSec, 1) + " p/s", p.figures] };
+    });
 
     return {
-      headers: [
-        { label: t("thPaper"), num: false },
-        { label: t("thPages"), num: true },
-        { label: t("thLayout"), num: false },
-        { label: t("thParseTime"), num: true },
-        { label: t("thThroughput"), num: true },
-        { label: t("thFigures"), num: true }
-      ],
-      rows: window.KEYRAG_DATA.pdfSpeed.map(function (p) {
-        return {
-          isKeyrag: false,
-          cells: [
-            { text: p.paper, num: false },
-            { text: String(p.pages), num: true },
-            { text: t(p.layoutKey), num: false },
-            { text: p.parseMs.toFixed(1) + " ms", num: true },
-            { text: p.pagesPerSec.toFixed(1) + " pages/sec", num: true },
-            { text: String(p.figures), num: true }
-          ]
-        };
-      })
+      beir: {
+        head: [t("thDataset"), t("thSystem"), t("thOrigin"), t("thModelSize"), t("thNdcg10"), t("thRecall10"), t("thMrr10"), t("thLatency")],
+        rows: beirRows, numFrom: 4
+      },
+      scale: {
+        head: [t("thScale"), t("thSystem"), t("thOrigin"), t("thVaultSize"), t("thBuckets"), t("thFts5"), t("thVec"), t("thHybrid50"), t("thHybrid95")],
+        rows: scaleRows, numFrom: 4
+      },
+      multidomain: {
+        head: [t("thDomain"), t("tooltipDataset"), t("thOrigin"), t("thPrimary"), t("thSecondary"), t("thExtra"), t("thP50")],
+        rows: mdRows, numFrom: 3
+      },
+      pdf: {
+        head: [t("thPaper"), t("thSystem"), t("thOrigin"), t("thPages"), t("thLayout"), t("thParseTime"), t("thThroughput"), t("thFigures")],
+        rows: pdfRows, numFrom: 4
+      }
     };
   }
 
   function renderTable() {
-    const loadingEl = document.getElementById("table-loading");
-    const errorEl = document.getElementById("table-error");
-    const emptyEl = document.getElementById("table-empty");
-    const scrollEl = document.getElementById("table-scroll");
-    const thead = document.getElementById("benchmark-thead");
-    const tbody = document.getElementById("benchmark-tbody");
-    const countEl = document.getElementById("table-row-count");
-    const clearBtn = document.getElementById("table-filter-clear");
-    if (!thead || !tbody || !scrollEl) return;
+    var headEl = document.getElementById("bench-table-head");
+    var bodyEl = document.getElementById("bench-table-body");
+    var emptyEl = document.getElementById("table-empty");
+    var countEl = document.getElementById("table-count");
+    if (!headEl || !bodyEl || !D) return;
 
-    const esc = S().escapeHtml;
-    const t = S().t;
-
-    if (loadingEl) loadingEl.hidden = true;
-    if (clearBtn) clearBtn.hidden = !state.tableFilter.trim();
-
-    let model = null;
-    try { model = buildTableData(); } catch (e) { model = null; }
-
-    if (!model) {
-      scrollEl.hidden = true;
-      if (emptyEl) emptyEl.hidden = true;
-      if (errorEl) errorEl.hidden = false;
-      if (countEl) countEl.textContent = "";
-      return;
-    }
-
-    if (errorEl) errorEl.hidden = true;
-    const q = state.tableFilter.trim().toLowerCase();
-    const filtered = model.rows.filter(function (row) {
+    var set = tableData()[tableState.tab];
+    var q = tableState.query.trim().toLowerCase();
+    var rows = set.rows.filter(function (r) {
       if (!q) return true;
-      return row.cells.some(function (c) { return c.text.toLowerCase().indexOf(q) !== -1; });
+      var hay = [r.dataset, r.system, r.origin, r.model].concat(r.cells).join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
     });
 
-    if (countEl) countEl.textContent = filtered.length + " / " + model.rows.length + " " + t("tableRowsShown");
-    if (!filtered.length) {
-      scrollEl.hidden = true;
-      if (emptyEl) emptyEl.hidden = false;
-      return;
-    }
-
-    if (emptyEl) emptyEl.hidden = true;
-    scrollEl.hidden = false;
-
-    thead.innerHTML = "<tr>" + model.headers.map(function (h) {
-      return '<th scope="col"' + (h.num ? ' class="num-col"' : "") + ">" + esc(h.label) + "</th>";
+    headEl.innerHTML = "<tr>" + set.head.map(function (h, i) {
+      return "<th" + (i >= set.numFrom ? ' class="num"' : "") + ' scope="col">' + esc(h) + "</th>";
     }).join("") + "</tr>";
 
-    tbody.innerHTML = filtered.map(function (row) {
-      const trClass = row.isKeyrag ? ' class="is-keyrag-row"' : "";
-      const tds = row.cells.map(function (c) {
-        if (c.badge) {
-          const bClass = c.badge === "local" ? "meta-tag meta-tag-accent" : "meta-tag";
-          return '<td><span class="' + bClass + '">' + esc(c.text) + "</span></td>";
-        }
-        return "<td" + (c.num ? ' class="num-col"' : "") + ">" + esc(c.text) + "</td>";
-      }).join("");
-      return "<tr" + trClass + ">" + tds + "</tr>";
+    bodyEl.innerHTML = rows.map(function (r) {
+      return "<tr" + (r.isKeyrag ? ' class="is-keyrag"' : "") + ">" +
+        "<td>" + esc(r.dataset) + "</td>" +
+        '<td><span class="sys-name">' + esc(r.system) + "</span></td>" +
+        '<td><span class="origin-pill ' + (r.isRef ? "is-ref" : "is-local") + '">' + esc(r.origin) + "</span></td>" +
+        "<td>" + esc(r.model) + "</td>" +
+        r.cells.map(function (c) { return '<td class="num">' + esc(String(c)) + "</td>"; }).join("") +
+        "</tr>";
     }).join("");
+
+    if (emptyEl) emptyEl.hidden = rows.length > 0;
+    if (countEl) countEl.textContent = rows.length + " / " + set.rows.length + " " + t("tableRowsShown");
   }
 
   function initTables() {
-    const tablist = document.getElementById("table-tablist");
-    const tabs = tablist ? tablist.querySelectorAll(".table-tab") : [];
-
-    function switchTable(btn) {
-      const next = btn.getAttribute("data-table");
-      if (!next) return;
-      state.tableTab = next;
-      tabs.forEach(function (tb) {
-        const active = tb === btn;
-        tb.classList.toggle("is-active", active);
-        tb.setAttribute("aria-selected", String(active));
-      });
-
-      const loadingEl = document.getElementById("table-loading");
-      const scrollEl = document.getElementById("table-scroll");
-      const emptyEl = document.getElementById("table-empty");
-      clearTimeout(state.tableTimer);
-
-      if (S().prefersReducedMotion() || !loadingEl || !scrollEl) {
+    var tabs = document.querySelectorAll("[data-table-tab]");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        tableState.tab = tab.getAttribute("data-table-tab");
+        tabs.forEach(function (other) {
+          var active = other === tab;
+          other.classList.toggle("is-active", active);
+          other.setAttribute("aria-selected", active ? "true" : "false");
+        });
         renderTable();
-        return;
-      }
-      scrollEl.hidden = true;
-      if (emptyEl) emptyEl.hidden = true;
-      loadingEl.hidden = false;
-      state.tableTimer = setTimeout(renderTable, 110);
+      });
+    });
+    var input = document.getElementById("table-filter");
+    if (input) {
+      input.addEventListener("input", function () {
+        tableState.query = input.value;
+        renderTable();
+      });
     }
-
-    tabs.forEach(function (btn) { btn.addEventListener("click", function () { switchTable(btn); }); });
-    S().wireTablistKeyboard(tablist, ".table-tab", switchTable);
-
-    const filterInput = document.getElementById("table-filter-input");
-    const clearBtn = document.getElementById("table-filter-clear");
-    const emptyReset = document.getElementById("table-empty-reset");
-    const errorRetry = document.getElementById("table-error-retry");
-
-    function resetFilter() {
-      state.tableFilter = "";
-      if (filterInput) {
-        filterInput.value = "";
-        filterInput.focus();
-      }
-      renderTable();
+    var reset = document.getElementById("table-empty-reset");
+    if (reset) {
+      reset.addEventListener("click", function () {
+        tableState.query = "";
+        if (input) input.value = "";
+        renderTable();
+      });
     }
-
-    if (filterInput) filterInput.addEventListener("input", function () { state.tableFilter = filterInput.value; renderTable(); });
-    if (clearBtn) clearBtn.addEventListener("click", resetFilter);
-    if (emptyReset) emptyReset.addEventListener("click", resetFilter);
-    if (errorRetry) errorRetry.addEventListener("click", renderTable);
-
-    renderTable();
   }
 
-  /* Architecture Layer Inspector (L1 to L5) */
-  function renderArchitectureLayers() {
-    const list = document.getElementById("arch-layer-list");
-    if (!list || !window.KEYRAG_DATA) return;
-    const esc = S().escapeHtml;
-    const t = S().t;
+  /* ============================================================
+     Architecture inspector L1-L5
+     ============================================================ */
+  var archState = { index: 0 };
 
-    list.innerHTML = "";
-    window.KEYRAG_DATA.architectureLayers.forEach(function (layer) {
-      const active = layer.id === state.archLayer;
-      const btn = document.createElement("button");
+  function renderArchStack() {
+    var stack = document.getElementById("arch-stack");
+    if (!stack || !D) return;
+    stack.innerHTML = "";
+    D.architectureLayers.forEach(function (layer, i) {
+      var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "arch-layer-btn" + (active ? " is-active" : "");
+      btn.className = "arch-layer-btn" + (i === archState.index ? " is-active" : "");
       btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(active));
-      btn.setAttribute("aria-controls", "arch-readout");
-      btn.setAttribute("data-layer", layer.id);
+      btn.setAttribute("aria-selected", i === archState.index ? "true" : "false");
+      btn.setAttribute("data-arch-i", i);
       btn.innerHTML =
         '<span class="layer-code">' + esc(layer.code) + "</span>" +
         '<span class="layer-name">' + esc(t(layer.titleKey)) + "</span>" +
         '<span class="layer-spec">' + esc(layer.shortSpec) + "</span>";
-      btn.addEventListener("click", function () { selectLayer(layer.id); });
-      list.appendChild(btn);
+      btn.addEventListener("click", function () { selectArch(i); });
+      stack.appendChild(btn);
+    });
+    stack.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      var next = e.key === "ArrowDown" ? Math.min(archState.index + 1, D.architectureLayers.length - 1) : Math.max(archState.index - 1, 0);
+      selectArch(next);
+      var btn = stack.querySelector('[data-arch-i="' + next + '"]');
+      if (btn) btn.focus();
     });
   }
 
-  function selectLayer(layerId) {
-    state.archLayer = layerId;
-    document.querySelectorAll(".arch-layer-btn").forEach(function (btn) {
-      const active = btn.getAttribute("data-layer") === layerId;
+  function renderArchDetail(instant) {
+    var inner = document.getElementById("arch-detail-inner");
+    if (!inner || !D) return;
+    var layer = D.architectureLayers[archState.index];
+    if (!layer) return;
+    function paint() {
+      inner.innerHTML =
+        '<h3 class="arch-detail-title">' + esc(t(layer.titleKey)) + "</h3>" +
+        '<p class="arch-detail-desc">' + esc(t(layer.descKey)) + "</p>" +
+        '<dl class="arch-metrics">' +
+          layer.metrics.map(function (mtr) {
+            return '<div class="arch-metric-row"><dt>' + esc(t(mtr.labelKey)) + "</dt><dd>" + esc(mtr.value) + "</dd></div>";
+          }).join("") +
+        "</dl>" +
+        '<dl class="arch-provenance">' +
+          "<dt>" + esc(t("archInspectorProvenance")) + "</dt>" +
+          "<dd>" + esc(layer.provenance) + "</dd>" +
+        "</dl>";
+    }
+    if (instant || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      paint();
+      return;
+    }
+    inner.classList.add("is-fading");
+    setTimeout(function () {
+      paint();
+      inner.classList.remove("is-fading");
+    }, 180);
+  }
+
+  function selectArch(i) {
+    archState.index = i;
+    document.querySelectorAll("#arch-stack .arch-layer-btn").forEach(function (btn, bi) {
+      var active = bi === i;
       btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-selected", String(active));
+      btn.setAttribute("aria-selected", active ? "true" : "false");
     });
-    renderArchitectureReadout();
+    renderArchDetail(false);
   }
 
-  function renderArchitectureReadout() {
-    if (!window.KEYRAG_DATA) return;
-    const esc = S().escapeHtml;
-    const t = S().t;
-    const layer = window.KEYRAG_DATA.architectureLayers.find(function (l) { return l.id === state.archLayer; }) || window.KEYRAG_DATA.architectureLayers[0];
+  /* ============================================================
+     Quickstart code tabs + copy + reproduce block
+     ============================================================ */
+  var qsState = { tab: "sdk" };
 
-    const titleEl = document.getElementById("readout-title");
-    const descEl = document.getElementById("readout-desc");
-    const metricsEl = document.getElementById("readout-metrics");
-    const provEl = document.getElementById("readout-provenance");
+  function highlightCode(code) {
+    var keywords = ["from", "import", "with", "as", "def", "return", "for", "in", "if", "else", "elif", "None", "True", "False"];
+    return code.split("\n").map(function (line) {
+      var e = esc(line);
+      var trimmed = line.trim();
+      if (trimmed.charAt(0) === "#") return '<span class="tok-comment">' + e + "</span>";
+      // strings
+      e = e.replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;|&quot;.*?&quot;)/g, function (m) {
+        return '<span class="tok-string">' + m + "</span>";
+      });
+      // keywords
+      e = e.replace(new RegExp("\\b(" + keywords.join("|") + ")\\b", "g"), '<span class="tok-keyword">$1</span>');
+      return e;
+    }).join("\n");
+  }
 
-    if (titleEl) titleEl.textContent = t(layer.titleKey);
-    if (descEl) descEl.textContent = t(layer.descKey);
-    if (provEl) provEl.textContent = layer.provenance;
-    if (metricsEl) {
-      metricsEl.innerHTML = layer.metrics.map(function (m) {
-        return '<div class="readout-metric-box"><dt>' + esc(t(m.labelKey)) + "</dt><dd>" + esc(m.value) + "</dd></div>";
-      }).join("");
+  function renderQuickstart() {
+    var codeEl = document.getElementById("qs-code");
+    var nameEl = document.getElementById("qs-filename");
+    var metaEl = document.getElementById("qs-meta");
+    if (!codeEl || !D || !D.snippets) return;
+    var snip = D.snippets[qsState.tab];
+    if (!snip) return;
+    codeEl.innerHTML = highlightCode(snip[lang()] || snip.en);
+    if (nameEl) nameEl.textContent = snip.filename;
+    if (metaEl) {
+      var metaKey = { sdk: "qsTabSdkMeta", cli: "qsTabCliMeta", mcp: "qsTabMcpMeta", encoders: "qsTabEncodersMeta" }[qsState.tab];
+      metaEl.textContent = t(metaKey);
     }
   }
 
-  function initArchitecture() {
-    const list = document.getElementById("arch-layer-list");
-    renderArchitectureLayers();
-    renderArchitectureReadout();
-    S().wireTablistKeyboard(list, ".arch-layer-btn", function (btn) {
-      const id = btn.getAttribute("data-layer");
-      if (id) selectLayer(id);
-    });
+  function renderRepro() {
+    var el = document.getElementById("repro-code");
+    if (!el || !D || !D.reproScript) return;
+    el.innerHTML = highlightCode(D.reproScript[lang()] || D.reproScript.en);
   }
 
-  /* Quickstart Code Switcher & Full-Width Repro Block */
-  function renderCodeAndRepro() {
-    if (!window.KEYRAG_DATA) return;
-    const lang = S().getLang();
-    const item = window.KEYRAG_DATA.snippets[state.snippetTab] || window.KEYRAG_DATA.snippets.sdk;
-    const filenameEl = document.getElementById("code-filename");
-    const contentEl = document.getElementById("code-content");
-    const reproEl = document.getElementById("repro-code");
-
-    if (filenameEl) filenameEl.textContent = item.filename;
-    if (contentEl) contentEl.textContent = item[lang] || item.en;
-    if (reproEl) reproEl.textContent = window.KEYRAG_DATA.reproScript[lang] || window.KEYRAG_DATA.reproScript.en;
+  function copyText(text, btn) {
+    function done() {
+      var label = btn.querySelector("span");
+      var original = label ? label.textContent : "";
+      btn.classList.add("is-copied");
+      if (label) label.textContent = t("copyBtnCopied");
+      window.kitilabToast(t("copyBtnCopied"));
+      setTimeout(function () {
+        btn.classList.remove("is-copied");
+        if (label) label.textContent = original;
+      }, 1800);
+    }
+    function fallback() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        done();
+      } catch (err) {
+        window.kitilabToast(t("copyBtnFailed"));
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else fallback();
   }
 
   function initQuickstart() {
-    const tablist = document.getElementById("code-tablist");
-    const tabs = tablist ? tablist.querySelectorAll(".rail-tab") : [];
-
-    function selectSnippet(btn) {
-      const next = btn.getAttribute("data-snippet");
-      if (!next) return;
-      state.snippetTab = next;
-      tabs.forEach(function (tb) {
-        const active = tb === btn;
-        tb.classList.toggle("is-active", active);
-        tb.setAttribute("aria-selected", String(active));
+    var tabs = document.querySelectorAll("[data-code-tab]");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        qsState.tab = tab.getAttribute("data-code-tab");
+        tabs.forEach(function (other) {
+          var active = other === tab;
+          other.classList.toggle("is-active", active);
+          other.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        renderQuickstart();
       });
-      renderCodeAndRepro();
-    }
-
-    tabs.forEach(function (btn) { btn.addEventListener("click", function () { selectSnippet(btn); }); });
-    S().wireTablistKeyboard(tablist, ".rail-tab", selectSnippet);
-
-    const copyBtn = document.getElementById("copy-code-btn");
-    const feedback = document.getElementById("copy-feedback");
-    let fbTimer = null;
-    if (copyBtn) {
-      copyBtn.addEventListener("click", function () {
-        const raw = (document.getElementById("code-content") || {}).textContent || "";
-        S().copyText(
-          raw,
-          function () {
-            if (feedback) feedback.textContent = S().t("copyBtnCopied");
-            clearTimeout(fbTimer);
-            fbTimer = setTimeout(function () { if (feedback) feedback.textContent = ""; }, 2400);
-          },
-          function () { if (feedback) feedback.textContent = S().t("copyBtnFailed"); }
-        );
+    });
+    var qsCopy = document.getElementById("qs-copy");
+    if (qsCopy) {
+      qsCopy.addEventListener("click", function () {
+        var snip = D && D.snippets && D.snippets[qsState.tab];
+        if (snip) copyText(snip[lang()] || snip.en, qsCopy);
       });
     }
-
-    const reproBtn = document.getElementById("copy-repro-btn");
-    const reproFb = document.getElementById("repro-copy-feedback");
-    let reproTimer = null;
-    if (reproBtn) {
-      reproBtn.addEventListener("click", function () {
-        const raw = (document.getElementById("repro-code") || {}).textContent || "";
-        S().copyText(
-          raw,
-          function () {
-            if (reproFb) reproFb.textContent = S().t("copyBtnCopied");
-            clearTimeout(reproTimer);
-            reproTimer = setTimeout(function () { if (reproFb) reproFb.textContent = ""; }, 2400);
-          },
-          function () { if (reproFb) reproFb.textContent = S().t("copyBtnFailed"); }
-        );
+    var reproCopy = document.getElementById("repro-copy");
+    if (reproCopy) {
+      reproCopy.addEventListener("click", function () {
+        if (D && D.reproScript) copyText(D.reproScript[lang()] || D.reproScript.en, reproCopy);
       });
     }
-
-    renderCodeAndRepro();
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
-    if (!window.KITILAB_SITE) return;
-    initCharts();
-    initTables();
-    initArchitecture();
-    initQuickstart();
-    initCounters();
+  /* ============================================================
+     Boot
+     ============================================================ */
+  function renderAll() {
+    if (!window.KEYRAG_DATA) return;
+    D = window.KEYRAG_DATA;
+    renderActiveChart();
+    renderTable();
+    renderArchStack();
+    renderArchDetail(true);
+    renderQuickstart();
+    renderRepro();
+  }
 
-    S().onLanguageChange(function () {
-      renderActiveChart(false);
+  function init() {
+    if (!window.KEYRAG_DATA) return;
+    D = window.KEYRAG_DATA;
+    initChartTabs();
+    initTables();
+    initQuickstart();
+    renderArchStack();
+    renderArchDetail(true);
+    renderQuickstart();
+    renderRepro();
+    renderTable();
+    initChartReveal();
+    document.addEventListener("kitilab:langchange", function () {
+      D = window.KEYRAG_DATA;
+      renderActiveChart();
       renderTable();
-      renderArchitectureLayers();
-      renderArchitectureReadout();
-      renderCodeAndRepro();
+      renderArchStack();
+      renderArchDetail(true);
+      renderQuickstart();
+      renderRepro();
     });
-    S().onThemeChange(function () {
-      renderActiveChart(false);
+    document.addEventListener("kitilab:themechange", function () {
+      renderActiveChart();
     });
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();

@@ -1,272 +1,223 @@
-/* KitiLab Shared Multi-Page Runtime (Theme, Bilingual i18n, Drawer, Copy Email, Logo Fallback) */
+/* KitiLab shared site shell: theme, language, header, drawer, toast, reveal. */
 (function () {
   "use strict";
 
-  const state = {
-    lang: "en",
-    theme: "light",
-    langListeners: [],
-    themeListeners: []
-  };
+  var THEME_KEY = "kitilab-theme";
+  var LANG_KEY = "kitilab-lang";
 
-  function getPageKey() {
-    return (document.body && document.body.getAttribute("data-page")) || "home";
-  }
-
-  function getBase() {
-    return (document.body && document.body.getAttribute("data-base")) || "./";
-  }
-
-  function prefersReducedMotion() {
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-
+  /* ---------- tiny helpers ---------- */
   function t(key) {
-    const dict = (window.KITILAB_I18N && window.KITILAB_I18N[state.lang]) || {};
-    const fallback = (window.KITILAB_I18N && window.KITILAB_I18N.en) || {};
-    return dict[key] !== undefined ? dict[key] : (fallback[key] !== undefined ? fallback[key] : key);
+    var dict = window.KITILAB_I18N || {};
+    var lang = document.documentElement.lang === "zh-CN" ? "zh" : "en";
+    return (dict[lang] && dict[lang][key]) || (dict.en && dict.en[key]) || "";
+  }
+  window.kitilabT = t;
+
+  function emit(name, detail) {
+    document.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function showToast(message) {
+    var toast = document.getElementById("toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("is-visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("is-visible"); }, 2200);
   }
+  window.kitilabToast = showToast;
 
-  function copyText(text, onSuccess, onFail) {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      navigator.clipboard.writeText(text).then(onSuccess).catch(function () {
-        fallbackCopy(text, onSuccess, onFail);
-      });
-    } else {
-      fallbackCopy(text, onSuccess, onFail);
-    }
+  /* ---------- theme ---------- */
+  var themeBtn = document.getElementById("theme-toggle");
+  var themeText = document.getElementById("theme-toggle-text");
+
+  function applyTheme(theme, announce) {
+    document.documentElement.setAttribute("data-theme", theme);
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    if (themeBtn) themeBtn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    if (themeText) themeText.textContent = theme === "dark" ? t("themeLightLabel") : t("themeDarkLabel");
+    if (announce) emit("kitilab:themechange", { theme: theme });
   }
+  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light", false);
 
-  function fallbackCopy(text, onSuccess, onFail) {
-    try {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.left = "-9999px";
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand("copy");
-      document.body.removeChild(ta);
-      if (ok) onSuccess();
-      else onFail();
-    } catch (e) {
-      onFail();
-    }
-  }
-
-  function wireTablistKeyboard(container, selector, onSelect) {
-    if (!container) return;
-    container.addEventListener("keydown", function (e) {
-      const tabs = Array.prototype.slice.call(container.querySelectorAll(selector));
-      const idx = tabs.indexOf(document.activeElement);
-      if (idx === -1) return;
-
-      let next = idx;
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (idx + 1) % tabs.length;
-      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (idx - 1 + tabs.length) % tabs.length;
-      else if (e.key === "Home") next = 0;
-      else if (e.key === "End") next = tabs.length - 1;
-      else return;
-
-      e.preventDefault();
-      tabs[next].focus();
-      onSelect(tabs[next]);
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next, true);
     });
   }
 
-  function initLogoFallbacks() {
-    document.querySelectorAll("[data-logo-img]").forEach(function (img) {
-      let triedRemote = false;
-      function handleError() {
-        const remote = img.getAttribute("data-remote-src");
-        if (!triedRemote && remote && img.src !== remote) {
-          triedRemote = true;
-          img.src = remote;
-          return;
-        }
-        img.hidden = true;
-        const fallback = img.nextElementSibling;
-        if (fallback && fallback.classList.contains("logo-fallback")) {
-          fallback.hidden = false;
-        }
-      }
-      img.addEventListener("error", handleError);
-      if (img.complete && img.naturalWidth === 0) {
-        handleError();
-      }
-    });
-  }
-
-  function applyTheme(theme, persist) {
-    state.theme = theme === "dark" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", state.theme);
-    if (persist) {
-      try { localStorage.setItem("kitilab-theme", state.theme); } catch (e) {}
-    }
-
-    const btn = document.getElementById("theme-toggle");
-    const label = document.getElementById("theme-toggle-text");
-    if (btn) {
-      const isDark = state.theme === "dark";
-      btn.setAttribute("aria-pressed", String(isDark));
-      btn.setAttribute("aria-label", isDark ? t("themeToLightAria") : t("themeToDarkAria"));
-      if (label) label.textContent = isDark ? t("themeLightLabel") : t("themeDarkLabel");
-    }
-
-    state.themeListeners.forEach(function (fn) { fn(state.theme); });
-  }
-
-  function applyLanguage(lang, persist) {
-    state.lang = lang === "zh" ? "zh" : "en";
-    document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
-
-    const page = getPageKey();
-    const titleKey = page === "keyrag" ? "keyragTitle" : (page === "updates" ? "updatesTitle" : "homeTitle");
-    const descKey = page === "keyrag" ? "keyragDesc" : (page === "updates" ? "updatesDesc" : "homeDesc");
-    document.title = t(titleKey);
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) metaDesc.setAttribute("content", t(descKey));
-
-    if (persist) {
-      try { localStorage.setItem("kitilab-lang", state.lang); } catch (e) {}
-    }
+  /* ---------- language ---------- */
+  function applyLang(lang, announce) {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
 
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
-      const key = el.getAttribute("data-i18n");
-      if (key) el.textContent = t(key);
+      var val = t(el.getAttribute("data-i18n"));
+      if (val) el.textContent = val;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
+      var val = t(el.getAttribute("data-i18n-html"));
+      if (val) el.innerHTML = val;
     });
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
-      const key = el.getAttribute("data-i18n-aria");
-      if (key) el.setAttribute("aria-label", t(key));
-    });
-    document.querySelectorAll("[data-i18n-title]").forEach(function (el) {
-      const key = el.getAttribute("data-i18n-title");
-      if (key) el.setAttribute("title", t(key));
+      var val = t(el.getAttribute("data-i18n-aria"));
+      if (val) el.setAttribute("aria-label", val);
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
-      const key = el.getAttribute("data-i18n-placeholder");
-      if (key) el.setAttribute("placeholder", t(key));
+      var val = t(el.getAttribute("data-i18n-placeholder"));
+      if (val) el.setAttribute("placeholder", val);
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach(function (el) {
+      var val = t(el.getAttribute("data-i18n-title"));
+      if (val) el.setAttribute("title", val);
+    });
+
+    // Localized tooltips on header icon links
+    document.querySelectorAll('[data-tooltip="github.com/KitiLab"]').forEach(function (el) {
+      el.setAttribute("data-tooltip", "github.com/KitiLab");
+    });
+    document.querySelectorAll('[data-tooltip="hello.kitilab@gmail.com"]').forEach(function (el) {
+      el.setAttribute("data-tooltip", "hello.kitilab@gmail.com");
     });
 
     document.querySelectorAll(".lang-btn").forEach(function (btn) {
-      const active = btn.getAttribute("data-lang") === state.lang;
+      var active = btn.getAttribute("data-lang") === lang;
       btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", String(active));
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
 
-    applyTheme(state.theme, false);
-    state.langListeners.forEach(function (fn) { fn(state.lang); });
+    // Document title + meta description per page
+    var page = document.body.getAttribute("data-page");
+    var titleKey = { home: "homeTitle", keyrag: "keyragTitle", updates: "updatesTitle" }[page];
+    if (titleKey && t(titleKey)) document.title = t(titleKey);
+    var descEl = document.querySelector('meta[name="description"]');
+    var descKey = { home: "homeDesc", keyrag: "keyragDesc", updates: "updatesDesc" }[page];
+    if (descEl && descKey && t(descKey)) descEl.setAttribute("content", t(descKey));
+
+    if (announce) emit("kitilab:langchange", { lang: lang });
   }
 
-  function initMobileDrawer() {
-    const openBtn = document.getElementById("mobile-menu-open");
-    const closeBtn = document.getElementById("mobile-menu-close");
-    const drawer = document.getElementById("mobile-drawer");
-    const backdrop = document.getElementById("drawer-backdrop");
-    if (!openBtn || !closeBtn || !drawer || !backdrop) return;
+  document.querySelectorAll(".lang-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      applyLang(btn.getAttribute("data-lang"), true);
+    });
+  });
+  applyLang(document.documentElement.lang === "zh-CN" ? "zh" : "en", false);
 
-    function openDrawer() {
-      drawer.hidden = false;
-      backdrop.hidden = false;
-      openBtn.setAttribute("aria-expanded", "true");
-      document.body.style.overflow = "hidden";
-      closeBtn.focus();
-    }
+  /* ---------- sticky header hairline on scroll ---------- */
+  var header = document.getElementById("site-header");
+  function onScroll() {
+    if (!header) return;
+    header.classList.toggle("is-scrolled", window.scrollY > 8);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
 
-    function closeDrawer(restoreFocus) {
-      if (drawer.hidden) return;
+  /* ---------- mobile drawer ---------- */
+  var drawer = document.getElementById("mobile-drawer");
+  var backdrop = document.getElementById("drawer-backdrop");
+  var openBtn = document.getElementById("mobile-menu-open");
+  var closeBtn = document.getElementById("mobile-menu-close");
+  var lastFocus = null;
+
+  function openDrawer() {
+    if (!drawer || !backdrop) return;
+    lastFocus = document.activeElement;
+    drawer.hidden = false;
+    backdrop.hidden = false;
+    requestAnimationFrame(function () {
+      drawer.classList.add("is-open");
+      backdrop.classList.add("is-open");
+    });
+    if (openBtn) openBtn.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeDrawer() {
+    if (!drawer || !backdrop) return;
+    drawer.classList.remove("is-open");
+    backdrop.classList.remove("is-open");
+    if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
+    setTimeout(function () {
       drawer.hidden = true;
       backdrop.hidden = true;
-      openBtn.setAttribute("aria-expanded", "false");
-      document.body.style.overflow = "";
-      if (restoreFocus) openBtn.focus();
-    }
-
-    openBtn.addEventListener("click", openDrawer);
-    closeBtn.addEventListener("click", function () { closeDrawer(true); });
-    backdrop.addEventListener("click", function () { closeDrawer(true); });
-    drawer.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () { closeDrawer(false); });
-    });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && !drawer.hidden) closeDrawer(true);
-    });
+    }, 280);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
-
-  function initCopyEmailButtons() {
-    document.querySelectorAll("[data-copy-email]").forEach(function (btn) {
-      let timer = null;
-      btn.addEventListener("click", function () {
-        const addr = btn.getAttribute("data-copy-email") || "hello.kitilab@gmail.com";
-        copyText(
-          addr,
-          function () {
-            btn.textContent = t("copyEmailCopied");
-            clearTimeout(timer);
-            timer = setTimeout(function () {
-              btn.textContent = t("copyEmailLabel");
-            }, 2200);
-          },
-          function () {
-            btn.textContent = t("copyEmailFailed");
-          }
-        );
-      });
-    });
-  }
-
-  window.KITILAB_SITE = {
-    t: t,
-    escapeHtml: escapeHtml,
-    prefersReducedMotion: prefersReducedMotion,
-    copyText: copyText,
-    wireTablistKeyboard: wireTablistKeyboard,
-    getLang: function () { return state.lang; },
-    getTheme: function () { return state.theme; },
-    getBase: getBase,
-    onLanguageChange: function (fn) { state.langListeners.push(fn); },
-    onThemeChange: function (fn) { state.themeListeners.push(fn); }
-  };
-
-  document.addEventListener("DOMContentLoaded", function () {
-    initLogoFallbacks();
-    initMobileDrawer();
-    initCopyEmailButtons();
-
-    let savedTheme = "light";
-    let savedLang = "en";
-    try {
-      const st = localStorage.getItem("kitilab-theme");
-      if (st === "dark" || st === "light") savedTheme = st;
-      const sl = localStorage.getItem("kitilab-lang");
-      if (sl === "zh" || sl === "en") savedLang = sl;
-    } catch (e) {}
-
-    const themeBtn = document.getElementById("theme-toggle");
-    if (themeBtn) {
-      themeBtn.addEventListener("click", function () {
-        applyTheme(state.theme === "dark" ? "light" : "dark", true);
-      });
-    }
-
-    document.querySelectorAll(".lang-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const next = btn.getAttribute("data-lang");
-        if (next && next !== state.lang) applyLanguage(next, true);
-      });
-    });
-
-    state.theme = savedTheme;
-    applyLanguage(savedLang, false);
+  if (openBtn) openBtn.addEventListener("click", openDrawer);
+  if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+  if (backdrop) backdrop.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && drawer && !drawer.hidden) closeDrawer();
   });
+  if (drawer) {
+    drawer.querySelectorAll("a").forEach(function (a) {
+      a.addEventListener("click", function () { if (!drawer.hidden) closeDrawer(); });
+    });
+  }
+
+  /* ---------- logo fallback (remote GitHub avatar -> inline SVG cat) ---------- */
+  document.querySelectorAll("[data-logo-img]").forEach(function (img) {
+    function fail() {
+      img.style.display = "none";
+      var frame = img.closest(".logo-frame");
+      var fb = frame && frame.querySelector(".logo-fallback");
+      if (fb) fb.hidden = false;
+    }
+    img.addEventListener("error", fail);
+    var src = img.getAttribute("src") || "";
+    var testImg = new Image();
+    testImg.onerror = function () {
+      if (src.indexOf("data:") !== 0) fail();
+    };
+    testImg.src = src;
+  });
+
+  /* ---------- copy email buttons ---------- */
+  document.querySelectorAll("[data-copy-email]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var email = btn.getAttribute("data-copy-email");
+      function done() { showToast(t("copyEmailCopied")); }
+      function failFallback() {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = email;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          done();
+        } catch (err) {
+          showToast(t("copyEmailFailed"));
+        }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(email).then(done).catch(failFallback);
+      } else {
+        failFallback();
+      }
+    });
+  });
+
+  /* ---------- reveal on scroll ---------- */
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+  } else {
+    document.querySelectorAll(".reveal").forEach(function (el) { el.classList.add("is-visible"); });
+  }
 })();

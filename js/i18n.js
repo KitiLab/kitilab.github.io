@@ -666,3 +666,67 @@ window.KITILAB_I18N = {
     footerTop: "返回顶部"
   }
 };
+
+/* ------------------------------------------------------------------
+ * Design-v2 additions & refinements, merged on top of the dictionary
+ * above. Existing keys stay untouched unless explicitly overridden.
+ * ------------------------------------------------------------------ */
+(function () {
+  var overrides = {
+    en: {
+      homeCtaProjects: "Explore Flagship Work",
+      homeHeroTitleHtml: 'Native AI infrastructure, built to run <em class="serif-accent">locally</em>.',
+      homeHeroLead2: "KitiLab builds lightweight, single-file, zero-bloat AI and systems software that compiles close to the metal and runs natively on everyday local hardware. No distributed clusters, no gigabyte runtimes, no black boxes.",
+      heroVisualCaption: "NATIVE EXECUTION \u00B7 LOCAL CPU",
+      projectsIndex: "02 / FLAGSHIP WORK",
+      metricModalitiesLabel: "Retrieval modalities unified",
+      specRowLicenseLabel: "License",
+      beirSelectSciFactShort: "SciFact",
+      beirSelectNfCorpusShort: "NFCorpus",
+      beirDatasetAria: "BEIR dataset selector",
+      krHeroTitleHtml: 'One <em class="serif-accent">.krag</em> file. Every modality. Native CPU speed.',
+      upHeroTitleHtml: 'Releases &amp; the <em class="serif-accent">engineering</em> log.',
+      footerTaglineMono: "KITILAB.GITHUB.IO",
+      benchChartTablistAria: "Benchmark chart views",
+      benchTableTablistAria: "Benchmark tables",
+      archStackAria: "Architecture layers",
+      qsTablistAria: "Quickstart examples",
+      copyBtnAria: "Copy snippet",
+      qsCopyReproAria: "Copy benchmark script",
+      beirChartCaption: "nDCG@10 on BEIR. Emerald bars are KeyRAG systems measured locally on x86_64 Linux CPU; hatched bars are published Transformer reference scores from the BEIR papers.",
+      scaleChartCaption: "Median and 95th-percentile query latency as one .krag file scales from 1k to 100k chunks on x86_64 Linux CPU. The shaded band marks the sub-10 ms local-first target zone.",
+      fpChartCaption: "End-to-end install footprint on a logarithmic megabyte scale, from KeyRAG's single 12 MB native stack to a full LangChain + Qdrant + Docker deployment.",
+      tablesIndex: "03 / FULL BENCHMARK TABLES",
+      tablesLead: "Every verified measurement behind the charts, searchable by system, metric, paper, or scale."
+    },
+    zh: {
+      homeCtaProjects: "\u67E5\u770B\u65D7\u8230\u9879\u76EE",
+      homeHeroTitleHtml: '\u539F\u751F AI \u57FA\u7840\u8BBE\u65BD\uFF0C\u4E3A<em class="serif-accent">\u672C\u5730\u786C\u4EF6</em>\u800C\u751F\u3002',
+      homeHeroLead2: "KitiLab \u4E13\u6CE8\u4E8E\u6784\u5EFA\u8F7B\u91CF\u3001\u5355\u6587\u4EF6\u3001\u96F6\u81C3\u80BF\u7684 AI \u4E0E\u7CFB\u7EDF\u8F6F\u4EF6\uFF0C\u8D34\u8FD1\u5E95\u5C42\u7F16\u8BD1\uFF0C\u5728\u65E5\u5E38\u672C\u5730\u786C\u4EF6\u4E0A\u539F\u751F\u8FD0\u884C\u3002\u4E0D\u4F9D\u8D56\u5206\u5E03\u5F0F\u96C6\u7FA4\uFF0C\u4E0D\u62D6\u6570 GB \u8FD0\u884C\u65F6\uFF0C\u4E0D\u505A\u9ED1\u76D2\u5C01\u88C5\u3002",
+      heroVisualCaption: "\u539F\u751F\u6267\u884C \u00B7 \u672C\u5730 CPU",
+      projectsIndex: "02 / \u65D7\u8230\u9879\u76EE",
+      metricModalitiesLabel: "\u7EDF\u4E00\u68C0\u7D22\u6A21\u6001",
+      specRowLicenseLabel: "\u5F00\u6E90\u8BB8\u53EF",
+      beirSelectSciFactShort: "SciFact",
+      beirSelectNfCorpusShort: "NFCorpus",
+      beirDatasetAria: "\u9009\u62E9 BEIR \u6570\u636E\u96C6",
+      krHeroTitleHtml: '\u5355\u4E2A <em class="serif-accent">.krag</em> \u6587\u4EF6\uFF0C\u7EDF\u4E00\u5168\u90E8\u6A21\u6001\uFF0C\u539F\u751F CPU \u901F\u5EA6\u3002',
+      upHeroTitleHtml: '\u7248\u672C\u53D1\u5E03\u4E0E<em class="serif-accent">\u5DE5\u7A0B\u65E5\u5FD7</em>\u3002',
+      footerTaglineMono: "KITILAB.GITHUB.IO",
+      benchChartTablistAria: "\u57FA\u51C6\u56FE\u8868\u89C6\u56FE",
+      benchTableTablistAria: "\u57FA\u51C6\u6570\u636E\u8868",
+      archStackAria: "\u67B6\u6784\u5206\u5C42",
+      qsTablistAria: "\u5FEB\u901F\u4E0A\u624B\u793A\u4F8B",
+      copyBtnAria: "\u590D\u5236\u4EE3\u7801",
+      qsCopyReproAria: "\u590D\u5236\u590D\u73B0\u811A\u672C",
+      beirChartCaption: "BEIR \u6570\u636E\u96C6\u4E0A\u7684 nDCG@10\u3002\u7FE1\u7FE0\u8272\u67F1\u4E3A KeyRAG \u5728 x86_64 Linux CPU \u4E0A\u7684\u672C\u5730\u5B9E\u6D4B\u7ED3\u679C\uFF0C\u659C\u7EBF\u7EB9\u67F1\u4E3A BEIR \u8BBA\u6587\u516C\u5F00\u53D1\u8868\u7684 Transformer \u53C2\u8003\u503C\u3002",
+      scaleChartCaption: "\u5355\u4E2A .krag \u6587\u4EF6\u4ECE 1k \u6269\u5C55\u81F3 10 \u4E07\u5206\u5757\u65F6\u7684\u4E2D\u4F4D\u4E0E P95 \u67E5\u8BE2\u5EF6\u8FDF\uFF08x86_64 Linux CPU \u5B9E\u6D4B\uFF09\u3002\u9634\u5F71\u533A\u57DF\u4E3A 10 ms \u4EE5\u5185\u7684\u672C\u5730\u4F18\u5148\u76EE\u6807\u533A\u95F4\u3002",
+      fpChartCaption: "\u5BF9\u6570\u523B\u5EA6\u4E0B\u7684\u7AEF\u5230\u7AEF\u5B89\u88C5\u4F53\u79EF\u5BF9\u6BD4\uFF1A\u4ECE KeyRAG \u5355\u4E00 12 MB \u539F\u751F\u6280\u672F\u6808\u5230\u5B8C\u6574\u7684 LangChain + Qdrant + Docker \u90E8\u7F72\u3002",
+      tablesIndex: "03 / \u5B8C\u6574\u57FA\u51C6\u6570\u636E\u8868",
+      tablesLead: "\u56FE\u8868\u80CC\u540E\u7684\u5168\u90E8\u5B9E\u6D4B\u6570\u636E\uFF0C\u53EF\u6309\u7CFB\u7EDF\u3001\u6307\u6807\u3001\u8BBA\u6587\u6216\u89C4\u6A21\u68C0\u7D22\u3002"
+    }
+  };
+  Object.keys(overrides).forEach(function (lang) {
+    Object.assign(window.KITILAB_I18N[lang], overrides[lang]);
+  });
+})();
